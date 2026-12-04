@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load persian_tags %}
+
+{% block title %}اعلان‌ها و هشدارهای سامانه{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900">اعلان‌ها و هشدارهای انقضای توافقنامه</h1>
+            <p class="text-xs text-slate-500 mt-1">گزارش‌های پیشرفت منتظر تایید و هشدارهای ۲ روز مانده به پایان توافقنامه‌ها</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="check_expiring">
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">
+                    بروزرسانی هشدارهای انقضا
+                </button>
+            </form>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="mark_all_read">
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
+                    علامت همه به عنوان خوانده‌شده
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="space-y-3">
+        {% for n in notifications %}
+        <div class="bg-white rounded-2xl border p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 {% if not n.is_read %}border-blue-300 bg-blue-50/30{% else %}border-slate-200{% endif %}">
+            <div>
+                <div class="flex items-center gap-2">
+                    {% if n.notif_type == 'AGREEMENT_EXPIRING' %}
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">هشدار انقضای توافقنامه</span>
+                    {% else %}
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">تایید گزارش فنی</span>
+                    {% endif %}
+                    {% if not n.is_read %}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">جدید</span>
+                    {% endif %}
+                    <span class="text-[11px] text-slate-400">{{ n.created_at|to_jalali_dt }}</span>
+                </div>
+                <h3 class="text-sm font-extrabold text-slate-900 mt-1.5">{{ n.title }}</h3>
+                <p class="text-xs text-slate-600 mt-1">{{ n.message }}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                {% if n.technical_report %}
+                <a href="/technical/reports/{{ n.technical_report.id }}/review/"
+                   class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
+                    بررسی گزارش
+                </a>
+                {% elif n.agreement %}
+                <a href="/agreements/{{ n.agreement.id }}/"
+                   class="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">
+                    مشاهده پرونده
+                </a>
+                {% endif %}
+                {% if not n.is_read %}
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="mark_read">
+                    <input type="hidden" name="notif_id" value="{{ n.id }}">
+                    <button type="submit" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+                        خواندم
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">
+            اعلانی برای نمایش وجود ندارد.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

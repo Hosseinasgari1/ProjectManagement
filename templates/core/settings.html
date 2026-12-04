@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load persian_tags %}
+
+{% block title %}تنظیمات پایه و کارفرمایان{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <h1 class="text-xl font-extrabold text-slate-900">تنظیمات پایه و مدیریت کارفرمایان</h1>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- VAT Settings -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-base font-bold text-slate-900 mb-2">نرخ مالیات بر ارزش افزوده</h2>
+            <p class="text-xs text-slate-500 mb-4">در صورتحساب کارفرما، زیر هر طرح با پیشرفت ۱۰۰٪ ردیف مجزا با این نرخ محاسبه می‌شود.</p>
+            <form method="post" class="flex items-end gap-3">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_vat">
+                <div class="flex-1">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">نرخ مالیات (درصد)</label>
+                    <input type="number" step="0.01" min="0" max="100" name="vat_rate" value="{{ setting.vat_rate }}"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-bold">
+                    ذخیره نرخ
+                </button>
+            </form>
+        </div>
+
+        <!-- Add Employer -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-base font-bold text-slate-900 mb-2">افزودن کارفرما / شهرداری جدید</h2>
+            <form method="post" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_employer">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">نام شهرداری / کارفرما</label>
+                    <input type="text" name="name" required placeholder="مثلاً شهرداری شاهین‌شهر"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">شهرستان</label>
+                    <select name="county_id" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        {% for c in counties %}
+                        <option value="{{ c.id }}">{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">
+                    ثبت کارفرما
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Employers List -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 font-bold text-sm text-slate-900">فهرست کارفرمایان</div>
+        <table class="w-full text-sm text-right">
+            <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                <tr>
+                    <th class="px-4 py-3">نام کارفرما</th>
+                    <th class="px-4 py-3">شهرستان</th>
+                    <th class="px-4 py-3">وضعیت</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for emp in employers %}
+                <tr>
+                    <td class="px-4 py-3 font-semibold">{{ emp.name }}</td>
+                    <td class="px-4 py-3 text-slate-600">{{ emp.county.name }}</td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">فعال</span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

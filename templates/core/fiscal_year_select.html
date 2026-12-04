@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load persian_tags %}
+
+{% block title %}انتخاب سال مالی فعال{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto mt-6">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-8" data-tour="step-1-fiscal-select">
+        <div class="mb-6">
+            <h1 class="text-xl font-extrabold text-slate-900">انتخاب سال مالی فعال</h1>
+            <p class="text-sm text-slate-500 mt-1">
+                کلیه ثبت‌ها و گزارش‌های بیلان بر اساس سال مالی فعال در نشست شما محاسبه می‌شوند.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {% for fy in fiscal_years %}
+            <form method="post" class="h-full">
+                {% csrf_token %}
+                <input type="hidden" name="fiscal_year_id" value="{{ fy.id }}">
+                <button type="submit" data-fiscal-year="{{ fy.year }}"
+                        class="w-full h-full text-right p-5 rounded-2xl border-2 transition flex flex-col justify-between gap-3
+                               {% if active_fiscal_year and active_fiscal_year.id == fy.id %}border-blue-600 bg-blue-50/70{% else %}border-slate-200 hover:border-blue-500 hover:bg-slate-50{% endif %}">
+                    <div class="flex items-center justify-between w-full">
+                        <span class="text-2xl font-black text-slate-900">سال {{ fy.year }}</span>
+                        {% if fy.is_closed %}
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">بسته (فقط مشاهده)</span>
+                        {% else %}
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">باز</span>
+                        {% endif %}
+                    </div>
+                    <div class="text-xs text-slate-500">
+                        از {{ fy.start_date|to_jalali }} تا {{ fy.end_date|to_jalali }}
+                    </div>
+                    <div class="text-xs font-bold text-blue-700">
+                        انتخاب به عنوان سال فعال &larr;
+                    </div>
+                </button>
+            </form>
+            {% empty %}
+            <div class="col-span-2 p-6 text-center text-slate-500 bg-slate-50 rounded-xl">
+                هیچ سال مالی برای حساب شما تعریف نشده است.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+Django>=5.0,<6.0
+django-simple-history>=3.7
+openpyxl>=3.1
+jdatetime>=5.0
+Pillow>=10.0

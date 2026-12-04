@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% load persian_tags %}
+
+{% block title %}بررسی و تایید گزارش پیشرفت{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6" data-tour="step-8-atelier-approve">
+    <div class="flex items-center justify-between">
+        <div>
+            <span class="text-xs font-bold text-indigo-700">کارتابل بررسی مدیر آتلیه</span>
+            <h1 class="text-xl font-extrabold text-slate-900 mt-1">{{ report.title }}</h1>
+            <p class="text-xs text-slate-500 mt-1">
+                پروژه: <a href="/agreements/{{ report.agreement.id }}/?tab=technical" class="text-blue-700 font-bold hover:underline">{{ report.agreement.title }}</a>
+                ({{ report.agreement.file_code }})
+            </p>
+        </div>
+        <a href="/agreements/{{ report.agreement.id }}/?tab=technical" class="text-xs font-bold text-slate-600">&rarr; بازگشت به پرونده پروژه</a>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="text-slate-500">پیشرفت تاییدشده فعلی</div>
+                <div class="text-lg font-black text-slate-800 mt-0.5">{{ current_approved_progress }}%</div>
+            </div>
+            <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
+                <div class="text-blue-700">پیشرفت پیشنهادی این گزارش</div>
+                <div class="text-lg font-black text-blue-800 mt-0.5">{{ report.project_progress_total|default:"—" }}%</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="text-slate-500">تاریخ و ثبت‌کننده</div>
+                <div class="font-bold text-slate-800 mt-0.5">{{ report.report_date|to_jalali }}</div>
+                <div class="text-[11px] text-slate-400">{{ report.created_by.get_full_name_or_username }}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="text-slate-500">وضعیت فعلی</div>
+                <div class="font-extrabold mt-1">
+                    {% if report.approval_status == 'APPROVED' %}
+                    <span class="text-emerald-700">تاییدشده</span>
+                    {% elif report.approval_status == 'PENDING' %}
+                    <span class="text-amber-700">منتظر تایید مدیر آتلیه</span>
+                    {% elif report.approval_status == 'REJECTED' %}
+                    <span class="text-rose-700">تاییدنشده</span>
+                    {% else %}
+                    <span>{{ report.get_approval_status_display }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700">
+            <div class="text-xs font-bold text-slate-500 mb-1">شرح گزارش:</div>
+            {{ report.description }}
+            {% if report.attachment %}
+            <div class="mt-2">
+                <a href="{{ report.attachment.url }}" target="_blank" class="text-xs font-bold text-blue-700 hover:underline">دانلود فایل پیوست گزارش</a>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if engineer_progresses %}
+        <div>
+            <h2 class="text-sm font-extrabold text-slate-900 mb-3">پیشرفت پیشنهادی مهندسان در این گزارش</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {% for ep in engineer_progresses %}
+                <div class="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        {% if ep.engineer_contract.engineer.photo %}
+                        <img src="{{ ep.engineer_contract.engineer.photo.url }}" class="w-11 h-11 rounded-full object-cover border border-slate-200">
+                        {% else %}
+                        <div class="w-11 h-11 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center">{{ ep.engineer_contract.engineer.first_name|slice:":1" }}</div>
+                        {% endif %}
+                        <div>
+                            <div class="text-xs font-bold text-slate-900">{{ ep.engineer_contract.engineer.full_name }}</div>
+                            <div class="text-[11px] text-slate-500">{{ ep.engineer_contract.title }} ({{ ep.engineer_contract.engineer.primary_specialty.name }})</div>
+                        </div>
+                    </div>
+                    <span class="px-3 py-1 rounded-lg bg-blue-50 text-blue-800 text-sm font-black">{{ ep.progress_total }}%</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if report.approval_status == 'PENDING' %}
+            {% if request.user.role == 'ATELIER_MANAGER' or request.user.role == 'ADMIN' %}
+            <form method="post" class="border-t border-slate-200 pt-5 space-y-4">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">یادداشت مدیر آتلیه (اختیاری)</label>
+                    <textarea name="review_note" rows="2" placeholder="توضیحات بررسی فنی..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"></textarea>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button type="submit" name="decision" value="approve"
+                            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm">
+                        تایید و ثبت نهایی
+                    </button>
+                    <button type="submit" name="decision" value="reject"
+                            class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">
+                        عدم تایید
+                    </button>
+                </div>
+            </form>
+            {% else %}
+            <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                این گزارش در انتظار بررسی <strong>مدیر آتلیه</strong> است. برای تایید، از منوی بالای صفحه نقش خود را به «مدیر آتلیه» تغییر دهید.
+            </div>
+            {% endif %}
+        {% else %}
+            {% if report.reviewed_by %}
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                بررسی‌شده توسط <strong>{{ report.reviewed_by.get_full_name_or_username }}</strong> در {{ report.reviewed_at|to_jalali_dt }}
+                {% if report.review_note %} — یادداشت: {{ report.review_note }}{% endif %}
+            </div>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

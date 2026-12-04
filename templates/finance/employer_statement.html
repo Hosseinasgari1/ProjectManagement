@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load persian_tags %}
+
+{% block title %}صورتحساب تجمیعی کارفرما{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    <div class="print-only-header text-center border-b-2 border-slate-800 pb-3 mb-4">
+        <div class="text-base font-black">سازمان خدمات طراحی شهرداری‌های استان اصفهان</div>
+        <div class="text-sm font-bold mt-1">صورتحساب تجمیعی کارفرما: {{ selected_employer.name }}</div>
+    </div>
+
+    <div class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900">صورتحساب تجمیعی کارفرما</h1>
+            <p class="text-xs text-slate-500 mt-1">نمایش کلیه توافقنامه‌ها از ابتدا تاکنون به همراه ردیف مجزای مالیات بر ارزش افزوده برای طرح‌های ۱۰۰٪ تکمیل‌شده</p>
+        </div>
+        {% if selected_employer %}
+        <div class="flex items-center gap-2">
+            <a href="?employer={{ selected_employer.id }}&export=excel"
+               class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">خروجی Excel</a>
+            <button type="button" onclick="window.print()"
+                    class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">چاپ / PDF</button>
+        </div>
+        {% endif %}
+    </div>
+
+    <form method="get" class="no-print bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-end gap-3">
+        <div class="min-w-[260px] flex-1">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">انتخاب کارفرما / شهرداری</label>
+            <select name="employer" onchange="this.form.submit()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                {% for emp in employers %}
+                <option value="{{ emp.id }}" {% if selected_employer and selected_employer.id == emp.id %}selected{% endif %}>
+                    {{ emp.name }} ({{ emp.county.name }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold">نمایش صورتحساب</button>
+    </form>
+
+    {% if report %}
+    <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <span class="text-sm font-extrabold text-slate-900">کارفرما: {{ selected_employer.name }}</span>
+            <span class="text-xs text-slate-500">نرخ مالیات ارزش افزوده پایه: {{ report.vat_rate }}%</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-right">
+                <thead class="bg-slate-100 border-b border-slate-200 font-bold text-slate-700">
+                    <tr>
+                        <th class="px-4 py-3">نام طرح / توافقنامه</th>
+                        <th class="px-4 py-3">مبلغ کل موثر (ریال)</th>
+                        <th class="px-4 py-3">درصد پیشرفت تاییدشده</th>
+                        <th class="px-4 py-3">مبلغ متناسب با پیشرفت</th>
+                        <th class="px-4 py-3">مبلغ درخواست‌شده</th>
+                        <th class="px-4 py-3">مبلغ دریافتی</th>
+                        <th class="px-4 py-3">کسورات دریافتی</th>
+                        <th class="px-4 py-3">مانده مطالبات</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for r in report.rows %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-bold text-slate-900">
+                            <a href="/agreements/{{ r.agreement.id }}/" class="hover:text-blue-700">{{ r.agreement.title }}</a>
+                            <div class="text-[11px] text-slate-400 font-normal">{{ r.agreement.file_code }} | شماره: {{ r.agreement.agreement_number }}</div>
+                        </td>
+                        <td class="px-4 py-3 tabular-nums font-semibold">{{ r.effective_amount|rial }}</td>
+                        <td class="px-4 py-3 tabular-nums font-bold text-blue-700">{{ r.progress }}%</td>
+                        <td class="px-4 py-3 tabular-nums font-semibold">{{ r.earned_amount|rial }}</td>
+                        <td class="px-4 py-3 tabular-nums">{{ r.requested_amount|rial }}</td>
+                        <td class="px-4 py-3 tabular-nums text-emerald-700 font-semibold">{{ r.received_amount|rial }}</td>
+                        <td class="px-4 py-3 tabular-nums text-slate-600">{{ r.deductions|rial }}</td>
+                        <td class="px-4 py-3 tabular-nums font-extrabold {% if r.balance > 0 %}text-rose-700{% else %}text-emerald-700{% endif %}">
+                            {{ r.balance|rial }}
+                        </td>
+                    </tr>
+                    {% if r.has_vat %}
+                    <tr class="bg-amber-50/70">
+                        <td class="px-4 py-2.5 pr-8 font-bold text-amber-900" colspan="3">
+                            &#8627; مالیات بر ارزش افزوده ({{ r.vat_rate }}%) — طرح تکمیل‌شده ۱۰۰٪: {{ r.agreement.title }}
+                        </td>
+                        <td class="px-4 py-2.5 tabular-nums font-bold text-amber-900">{{ r.vat_amount|rial }}</td>
+                        <td class="px-4 py-2.5 text-slate-400">—</td>
+                        <td class="px-4 py-2.5 text-slate-400">—</td>
+                        <td class="px-4 py-2.5 text-slate-400">—</td>
+                        <td class="px-4 py-2.5 text-xs text-amber-800 font-semibold">لحاظ‌شده در مانده طرح</td>
+                    </tr>
+                    {% endif %}
+                    {% empty %}
+                    <tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">توافقنامه‌ای برای این کارفرما ثبت نشده است.</td></tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="bg-slate-900 text-white font-bold">
+                    <tr>
+                        <td class="px-4 py-3">جمع کل صورتحساب کارفرما</td>
+                        <td class="px-4 py-3 tabular-nums">{{ report.totals.effective_amount|rial }}</td>
+                        <td class="px-4 py-3">—</td>
+                        <td class="px-4 py-3 tabular-nums">{{ report.totals.earned_amount|add:report.totals.vat_amount|rial }}</td>
+                        <td class="px-4 py-3 tabular-nums">{{ report.totals.requested_amount|rial }}</td>
+                        <td class="px-4 py-3 tabular-nums">{{ report.totals.received_amount|rial }}</td>
+                        <td class="px-4 py-3 tabular-nums">{{ report.totals.deductions|rial }}</td>
+                        <td class="px-4 py-3 tabular-nums text-amber-300">{{ report.totals.balance|rial }} ریال</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

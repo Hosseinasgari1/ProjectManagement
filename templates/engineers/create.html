@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load persian_tags %}
+
+{% block title %}ثبت مهندس جدید{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6" data-tour="step-3-engineer-form">
+    <div class="flex items-center justify-between">
+        <h1 class="text-xl font-extrabold text-slate-900">تشکیل پرونده مستقل مهندس / مشاور جدید</h1>
+        <a href="/engineers/" class="text-xs font-bold text-slate-600 hover:text-slate-900">&rarr; بازگشت به فهرست</a>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" id="engineer-create-form" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+        {% csrf_token %}
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">نام *</label>
+                <input type="text" name="first_name" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">نام خانوادگی *</label>
+                <input type="text" name="last_name" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">کد ملی (۱۰ رقمی) *</label>
+                <input type="text" name="national_code" required maxlength="10" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">تخصص اصلی *</label>
+                <select name="primary_specialty" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    {% for sp in specialties %}
+                    <option value="{{ sp.id }}">{{ sp.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">تلفن همراه</label>
+                <input type="text" name="mobile" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">ایمیل</label>
+                <input type="email" name="email" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">تلفن ثابت</label>
+                <input type="text" name="phone" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">شماره حساب بانکی</label>
+                <input type="text" name="bank_account_number" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">شماره شبا (IR...)</label>
+                <input type="text" name="sheba_number" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-2">تخصص‌های فرعی (انتخاب چندگانه)</label>
+            <div class="flex flex-wrap gap-3">
+                {% for sp in specialties %}
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs cursor-pointer">
+                    <input type="checkbox" name="extra_specialties" value="{{ sp.id }}" class="rounded border-slate-300">
+                    <span>{{ sp.name }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-slate-100 pt-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">تصویر پرسنلی</label>
+                <input type="file" name="photo" accept="image/*" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-slate-50">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">عنوان مدرک پیوست (اختیاری)</label>
+                <input type="text" name="doc_title" placeholder="رزومه یا پروانه اشتغال" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">فایل مدرک پیوست</label>
+                <input type="file" name="doc_file" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-slate-50">
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-3">
+            <a href="/engineers/" class="px-5 py-2 rounded-xl bg-slate-200 text-slate-700 text-sm font-bold">انصراف</a>
+            <button type="submit" class="px-6 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-bold">
+                ثبت پرونده مهندس
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

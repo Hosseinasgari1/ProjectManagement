@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% load persian_tags %}
+
+{% block title %}فهرست توافقنامه‌ها{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900">فهرست توافقنامه‌ها و پروژه‌ها</h1>
+            <p class="text-xs text-slate-500 mt-1">جست‌وجو، فیلتر بر اساس سال مالی، شهرستان، کارفرما و خروجی اکسل</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="?{{ request.GET.urlencode }}&export=excel"
+               class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                خروجی Excel
+            </a>
+            <a href="/agreements/create/"
+               class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition">
+                + ثبت توافقنامه جدید
+            </a>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <form method="get" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+        <div class="lg:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">جست‌وجو</label>
+            <input type="text" name="q" value="{{ filters.q }}" placeholder="کد پرونده، نام طرح، شماره توافقنامه..."
+                   class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">سال مالی</label>
+            <select name="fiscal_year" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                <option value="">همه سال‌ها</option>
+                {% for fy in fiscal_years %}
+                <option value="{{ fy.id }}" {% if filters.fiscal_year == fy.id|stringformat:"s" %}selected{% endif %}>{{ fy.year }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">شهرستان</label>
+            <select name="county" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                <option value="">همه شهرستان‌ها</option>
+                {% for c in counties %}
+                <option value="{{ c.id }}" {% if filters.county == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">وضعیت</label>
+            <select name="status" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                <option value="">همه</option>
+                <option value="IN_PROGRESS" {% if filters.status == 'IN_PROGRESS' %}selected{% endif %}>در حال اجرا</option>
+                <option value="COMPLETED" {% if filters.status == 'COMPLETED' %}selected{% endif %}>تکمیل‌شده</option>
+            </select>
+        </div>
+        <div class="flex gap-2">
+            <button type="submit" class="flex-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">اعمال</button>
+            <a href="/agreements/" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">پاک</a>
+        </div>
+    </form>
+
+    <!-- Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-right">
+                <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                    <tr>
+                        <th class="px-4 py-3">کد پرونده</th>
+                        <th class="px-4 py-3">سال</th>
+                        <th class="px-4 py-3">نام توافقنامه</th>
+                        <th class="px-4 py-3">کارفرما / شهرستان</th>
+                        <th class="px-4 py-3">مبلغ موثر (ریال)</th>
+                        <th class="px-4 py-3">پایان موثر</th>
+                        <th class="px-4 py-3">پیشرفت تاییدشده</th>
+                        <th class="px-4 py-3">وضعیت</th>
+                        <th class="px-4 py-3">پرونده</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for ag in agreements %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-bold text-blue-700">{{ ag.file_code }}</td>
+                        <td class="px-4 py-3 text-xs">{{ ag.fiscal_year.year }}</td>
+                        <td class="px-4 py-3 font-semibold text-slate-900">
+                            <div>{{ ag.title }}</div>
+                            <div class="text-[11px] text-slate-400">شماره: {{ ag.agreement_number }}</div>
+                        </td>
+                        <td class="px-4 py-3 text-xs">
+                            <div class="font-semibold text-slate-700">{{ ag.employer.name }}</div>
+                            <div class="text-slate-400">{{ ag.county.name }}</div>
+                        </td>
+                        <td class="px-4 py-3 text-xs font-bold tabular-nums">{{ ag.effective_amount|rial }}</td>
+                        <td class="px-4 py-3 text-xs tabular-nums">{{ ag.effective_end_date|to_jalali }}</td>
+                        <td class="px-4 py-3">
+                            <div class="flex items-center gap-2">
+                                <div class="w-16 bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                                    <div class="bg-blue-600 h-full" style="width: {{ ag.approved_progress }}%"></div>
+                                </div>
+                                <span class="text-xs font-bold tabular-nums">{{ ag.approved_progress }}%</span>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3">
+                            {% if ag.status == 'COMPLETED' %}
+                            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">تکمیل‌شده</span>
+                            {% else %}
+                            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800">در حال اجرا</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3">
+                            <a href="/agreements/{{ ag.id }}/" class="px-3 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold">
+                                ورود به پرونده
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="px-4 py-8 text-center text-sm text-slate-400">توافقنامه‌ای یافت نشد.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

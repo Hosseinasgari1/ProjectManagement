@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% load persian_tags %}
+
+{% block title %}بیلان هزینه سالانه{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    <div class="print-only-header text-center border-b-2 border-slate-800 pb-3 mb-4">
+        <div class="text-base font-black">سازمان خدمات طراحی شهرداری‌های استان اصفهان</div>
+        <div class="text-sm font-bold mt-1">بیلان هزینه سال مالی {{ selected_fy.year }}</div>
+    </div>
+
+    <div class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900">بیلان هزینه سالانه (۱۰ ستونه) — سال مالی {{ selected_fy.year }}</h1>
+            <p class="text-xs text-slate-500 mt-1">محاسبه هزینه شناسایی‌شده قراردادهای مهندسان با سوییچ زنده مبنای پیشرفت</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="?fiscal_year={{ selected_fy.id }}&basis={{ basis }}&export=excel"
+               class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">خروجی Excel</a>
+            <button type="button" onclick="window.print()"
+                    class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">چاپ / PDF</button>
+        </div>
+    </div>
+
+    <!-- Live Basis Toggle & Fiscal Year Filter -->
+    <form method="get" class="no-print bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <label class="text-xs font-bold text-slate-700">سال مالی:</label>
+            <select name="fiscal_year" onchange="this.form.submit()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                {% for fy in fiscal_years %}
+                <option value="{{ fy.id }}" {% if selected_fy.id == fy.id %}selected{% endif %}>سال {{ fy.year }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl">
+            <span class="text-xs font-bold text-slate-600 px-2">مبنای پیشرفت:</span>
+            <a href="?fiscal_year={{ selected_fy.id }}&basis=engineer"
+               class="px-3 py-1.5 rounded-lg text-xs font-bold transition {% if basis == 'engineer' %}bg-blue-700 text-white shadow-sm{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+                درصد پیشرفت مستقل هر مهندس
+            </a>
+            <a href="?fiscal_year={{ selected_fy.id }}&basis=project"
+               class="px-3 py-1.5 rounded-lg text-xs font-bold transition {% if basis == 'project' %}bg-blue-700 text-white shadow-sm{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+                درصد پیشرفت کل طرح
+            </a>
+        </div>
+    </form>
+
+    {% if report %}
+    <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-right">
+                <thead class="bg-slate-100 border-b border-slate-200 font-bold text-slate-700">
+                    <tr>
+                        <th class="px-3 py-3">۱. کارفرما</th>
+                        <th class="px-3 py-3">۲. نام طرح</th>
+                        <th class="px-3 py-3">۳. نام مهندس</th>
+                        <th class="px-3 py-3">۴. مبلغ قرارداد مهندس</th>
+                        <th class="px-3 py-3">۵. پیشرفت سال‌های قبل</th>
+                        <th class="px-3 py-3">۶. پیشرفت سال جاری</th>
+                        <th class="px-3 py-3">۷. جمع کل پیشرفت</th>
+                        <th class="px-3 py-3">۸. مبلغ متناسب با پیشرفت کل</th>
+                        <th class="px-3 py-3">۹. هزینه سال قبل</th>
+                        <th class="px-3 py-3">۱۰. هزینه سال جاری</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for r in report.rows %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-3 py-3">{{ r.employer.name }}</td>
+                        <td class="px-3 py-3 font-semibold">{{ r.agreement.title }}</td>
+                        <td class="px-3 py-3 font-bold text-slate-900">{{ r.engineer.full_name }}</td>
+                        <td class="px-3 py-3 tabular-nums">{{ r.contract_amount|rial }}</td>
+                        <td class="px-3 py-3 tabular-nums text-slate-500">{{ r.p_prev }}%</td>
+                        <td class="px-3 py-3 tabular-nums font-bold text-blue-700">{{ r.p_curr }}%</td>
+                        <td class="px-3 py-3 tabular-nums font-extrabold">{{ r.p_total }}%</td>
+                        <td class="px-3 py-3 tabular-nums">{{ r.cumulative|rial }}</td>
+                        <td class="px-3 py-3 tabular-nums text-slate-500">{{ r.cost_prev|rial }}</td>
+                        <td class="px-3 py-3 tabular-nums font-extrabold text-rose-700">{{ r.cost_curr|rial }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="bg-slate-900 text-white font-bold">
+                    <tr>
+                        <td class="px-3 py-3" colspan="3">جمع کل هزینه سازمان</td>
+                        <td class="px-3 py-3 tabular-nums">{{ report.grand_totals.contract_amount|rial }}</td>
+                        <td class="px-3 py-3" colspan="3">—</td>
+                        <td class="px-3 py-3 tabular-nums">{{ report.grand_totals.cumulative|rial }}</td>
+                        <td class="px-3 py-3 tabular-nums">{{ report.grand_totals.cost_prev|rial }}</td>
+                        <td class="px-3 py-3 tabular-nums text-amber-300">{{ report.grand_totals.cost_curr|rial }} ریال</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <!-- Breakdown cards: by Engineer, Project, Employer -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="print-card bg-white rounded-2xl border border-slate-200 p-4">
+            <h3 class="text-xs font-extrabold text-slate-900 mb-2">جمع هزینه سال جاری به تفکیک مهندس</h3>
+            <div class="space-y-1.5 text-xs">
+                {% for item in report.by_engineer %}
+                <div class="flex justify-between py-1 border-b border-slate-100">
+                    <span>{{ item.label }}</span>
+                    <span class="font-bold tabular-nums">{{ item.cost_curr|rial }} ریال</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="print-card bg-white rounded-2xl border border-slate-200 p-4">
+            <h3 class="text-xs font-extrabold text-slate-900 mb-2">جمع هزینه سال جاری به تفکیک طرح</h3>
+            <div class="space-y-1.5 text-xs">
+                {% for item in report.by_project %}
+                <div class="flex justify-between py-1 border-b border-slate-100">
+                    <span class="truncate max-w-[160px]">{{ item.label }}</span>
+                    <span class="font-bold tabular-nums">{{ item.cost_curr|rial }} ریال</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="print-card bg-white rounded-2xl border border-slate-200 p-4">
+            <h3 class="text-xs font-extrabold text-slate-900 mb-2">جمع هزینه سال جاری به تفکیک کارفرما</h3>
+            <div class="space-y-1.5 text-xs">
+                {% for item in report.by_employer %}
+                <div class="flex justify-between py-1 border-b border-slate-100">
+                    <span>{{ item.label }}</span>
+                    <span class="font-bold tabular-nums">{{ item.cost_curr|rial }} ریال</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

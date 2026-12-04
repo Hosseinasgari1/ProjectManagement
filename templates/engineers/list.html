@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load persian_tags %}
+
+{% block title %}فهرست مهندسان و مشاوران{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900">فهرست مهندسان و مشاوران همکار</h1>
+            <p class="text-xs text-slate-500 mt-1">مدیریت پرونده‌های هویتی، تخصص‌ها، اطلاعات بانکی و سوابق همکاری</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="?{{ request.GET.urlencode }}&export=excel"
+               class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">خروجی Excel</a>
+            <a href="/engineers/create/"
+               class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">+ ثبت مهندس جدید</a>
+        </div>
+    </div>
+
+    <form method="get" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+        <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">جست‌وجو</label>
+            <input type="text" name="q" value="{{ filters.q }}" placeholder="نام، نام خانوادگی، کد ملی..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">تخصص</label>
+            <select name="specialty" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                <option value="">همه تخصص‌ها</option>
+                {% for sp in specialties %}
+                <option value="{{ sp.id }}" {% if filters.specialty == sp.id|stringformat:"s" %}selected{% endif %}>{{ sp.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">وضعیت</label>
+            <select name="is_active" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                <option value="">همه</option>
+                <option value="1" {% if filters.is_active == '1' %}selected{% endif %}>فعال</option>
+                <option value="0" {% if filters.is_active == '0' %}selected{% endif %}>غیرفعال</option>
+            </select>
+        </div>
+        <div class="flex gap-2">
+            <button type="submit" class="flex-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">فیلتر</button>
+            <a href="/engineers/" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">پاک</a>
+        </div>
+    </form>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for eng in engineers %}
+        <a href="/engineers/{{ eng.id }}/" class="bg-white rounded-2xl border border-slate-200 hover:border-blue-500 p-5 shadow-sm transition flex items-start gap-4">
+            {% if eng.photo %}
+            <img src="{{ eng.photo.url }}" alt="{{ eng.full_name }}" class="w-14 h-14 rounded-2xl object-cover border border-slate-200 shrink-0">
+            {% else %}
+            <div class="w-14 h-14 rounded-2xl bg-blue-100 text-blue-700 font-black flex items-center justify-center text-lg shrink-0">
+                {{ eng.first_name|slice:":1" }}
+            </div>
+            {% endif %}
+            <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-extrabold text-slate-900 truncate">{{ eng.full_name }}</h3>
+                    {% if eng.is_active %}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">فعال</span>
+                    {% else %}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">غیرفعال</span>
+                    {% endif %}
+                </div>
+                <div class="text-xs text-blue-700 font-semibold mt-0.5">{{ eng.primary_specialty.name }}</div>
+                <div class="text-[11px] text-slate-500 mt-1">کد ملی: {{ eng.national_code }} | قراردادها: {{ eng.contracts.count }}</div>
+                {% if eng.mobile %}
+                <div class="text-[11px] text-slate-400 mt-0.5">{{ eng.mobile }}</div>
+                {% endif %}
+            </div>
+        </a>
+        {% empty %}
+        <div class="col-span-3 p-8 text-center text-sm text-slate-400 bg-white rounded-2xl border border-slate-200">
+            مهندسی یافت نشد.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

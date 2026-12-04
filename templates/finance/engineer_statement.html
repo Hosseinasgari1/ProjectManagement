@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load persian_tags %}
+
+{% block title %}صورتحساب جامع مهندس{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    <div class="print-only-header text-center border-b-2 border-slate-800 pb-3 mb-4">
+        <div class="text-base font-black">سازمان خدمات طراحی شهرداری‌های استان اصفهان</div>
+        <div class="text-sm font-bold mt-1">صورتحساب جامع مهندس: {{ selected_engineer.full_name }}</div>
+    </div>
+
+    <div class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900">صورتحساب جامع مهندس</h1>
+            <p class="text-xs text-slate-500 mt-1">قراردادها، کارکرد تاییدشده، ریز پرداخت‌ها و مانده مطالبات مهندس</p>
+        </div>
+        {% if selected_engineer %}
+        <div class="flex items-center gap-2">
+            <a href="?{{ request.GET.urlencode }}&export=excel"
+               class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">خروجی Excel</a>
+            <button type="button" onclick="window.print()"
+                    class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">چاپ / PDF</button>
+        </div>
+        {% endif %}
+    </div>
+
+    <form method="get" class="no-print bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">انتخاب مهندس</label>
+            <select name="engineer" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                {% for eng in engineers %}
+                <option value="{{ eng.id }}" {% if selected_engineer and selected_engineer.id == eng.id %}selected{% endif %}>
+                    {{ eng.full_name }} ({{ eng.primary_specialty.name }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">سال مالی</label>
+            <select name="fiscal_year" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                <option value="">همه سال‌ها</option>
+                {% for fy in fiscal_years %}
+                <option value="{{ fy.id }}" {% if filters.fiscal_year == fy.id|stringformat:"s" %}selected{% endif %}>{{ fy.year }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">پروژه</label>
+            <select name="agreement" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                <option value="">همه پروژه‌ها</option>
+                {% for ag in agreements %}
+                <option value="{{ ag.id }}" {% if filters.agreement == ag.id|stringformat:"s" %}selected{% endif %}>{{ ag.title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">وضعیت پرداخت</label>
+            <select name="payment_status" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                <option value="">همه</option>
+                <option value="unpaid" {% if filters.payment_status == 'unpaid' %}selected{% endif %}>دارای مانده طلب</option>
+                <option value="settled" {% if filters.payment_status == 'settled' %}selected{% endif %}>تسویه‌شده</option>
+            </select>
+        </div>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold">اعمال فیلتر</button>
+    </form>
+
+    {% if report %}
+    <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <span class="text-sm font-extrabold text-slate-900">مهندس: {{ selected_engineer.full_name }} ({{ selected_engineer.primary_specialty.name }})</span>
+            <span class="text-xs text-slate-500">شبا: {{ selected_engineer.sheba_number|default:"—" }}</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-right">
+                <thead class="bg-slate-100 border-b border-slate-200 font-bold text-slate-700">
+                    <tr>
+                        <th class="px-3 py-3">شماره قرارداد</th>
+                        <th class="px-3 py-3">پروژه / کارفرما</th>
+                        <th class="px-3 py-3">موضوع فعالیت</th>
+                        <th class="px-3 py-3">مبلغ قرارداد</th>
+                        <th class="px-3 py-3">پیشرفت کارکرد</th>
+                        <th class="px-3 py-3">مبلغ قابل پرداخت</th>
+                        <th class="px-3 py-3">ریز پرداخت‌ها</th>
+                        <th class="px-3 py-3">جمع پرداختی</th>
+                        <th class="px-3 py-3">مانده مطالبات</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for r in report.rows %}
+                    <tr>
+                        <td class="px-3 py-3 font-bold">{{ r.contract.contract_number }}</td>
+                        <td class="px-3 py-3">
+                            <div class="font-bold text-slate-900">{{ r.contract.agreement.title }}</div>
+                            <div class="text-[11px] text-slate-400">{{ r.contract.agreement.employer.name }}</div>
+                        </td>
+                        <td class="px-3 py-3">{{ r.contract.title }}</td>
+                        <td class="px-3 py-3 tabular-nums font-semibold">{{ r.contract.contract_amount|rial }}</td>
+                        <td class="px-3 py-3 tabular-nums font-bold text-blue-700">{{ r.progress }}%</td>
+                        <td class="px-3 py-3 tabular-nums font-semibold">{{ r.payable_amount|rial }}</td>
+                        <td class="px-3 py-3">
+                            {% for p in r.payments %}
+                            <div class="text-[11px] text-slate-600 tabular-nums">{{ p.payment_date|to_jalali }}: <strong>{{ p.paid_amount|rial }}</strong></div>
+                            {% empty %}
+                            <span class="text-slate-400">—</span>
+                            {% endfor %}
+                        </td>
+                        <td class="px-3 py-3 tabular-nums text-emerald-700 font-bold">{{ r.paid_amount|rial }}</td>
+                        <td class="px-3 py-3 tabular-nums font-extrabold {% if r.balance > 0 %}text-rose-700{% else %}text-emerald-700{% endif %}">{{ r.balance|rial }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">موردی یافت نشد.</td></tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="bg-slate-900 text-white font-bold">
+                    <tr>
+                        <td class="px-3 py-3" colspan="3">جمع کل</td>
+                        <td class="px-3 py-3 tabular-nums">{{ report.totals.contract_amount|rial }}</td>
+                        <td class="px-3 py-3">—</td>
+                        <td class="px-3 py-3 tabular-nums">{{ report.totals.payable_amount|rial }}</td>
+                        <td class="px-3 py-3">—</td>
+                        <td class="px-3 py-3 tabular-nums">{{ report.totals.paid_amount|rial }}</td>
+                        <td class="px-3 py-3 tabular-nums text-amber-300">{{ report.totals.balance|rial }} ریال</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

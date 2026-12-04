@@ -1,0 +1,278 @@
+{% load static persian_tags %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}سامانه کنترل پروژه و بیلان سازمان{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css">
+    <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
+    <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Top Fixed Navbar -->
+    <header class="no-print sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
+        <div class="max-w-[1600px] mx-auto px-4 h-16 flex items-center justify-between gap-3">
+            <!-- Brand & Active Fiscal Year -->
+            <div class="flex items-center gap-3 min-w-0">
+                <a href="/" class="flex items-center gap-2.5 shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-blue-700 text-white flex items-center justify-center font-black text-base shadow-sm">
+                        اص
+                    </div>
+                    <div class="hidden sm:block">
+                        <div class="text-sm font-extrabold text-slate-900 leading-tight">سامانه کنترل پروژه و بیلان</div>
+                        <div class="text-[11px] text-slate-500">سازمان خدمات طراحی شهرداری‌های استان اصفهان</div>
+                    </div>
+                </a>
+
+                {% if active_fiscal_year %}
+                <a href="/fiscal-year/select/"
+                   title="تغییر سال مالی فعال"
+                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition
+                          {% if active_fiscal_year.is_closed %}bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100{% else %}bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100{% endif %}">
+                    <span>سال مالی: {{ active_fiscal_year.year }}</span>
+                    {% if active_fiscal_year.is_closed %}
+                    <span class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 text-[10px]">بسته</span>
+                    {% else %}
+                    <span class="px-1.5 py-0.5 rounded bg-emerald-200 text-emerald-900 text-[10px]">باز</span>
+                    {% endif %}
+                </a>
+                {% endif %}
+            </div>
+
+            <!-- Action Controls -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <!-- Start Tour Button -->
+                <button type="button"
+                        data-tour="btn-start-tour"
+                        onclick="window.ERPTour && window.ERPTour.startOrResume()"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-l from-indigo-600 to-blue-600 text-white hover:from-indigo-700 hover:to-blue-700 shadow-sm transition">
+                    <span>&#9654;</span>
+                    <span>شروع تور کامل سامانه</span>
+                </button>
+
+                <!-- Quick Role Switcher -->
+                <div class="relative" x-data="{ open: false }" data-tour="role-switcher">
+                    <button type="button" @click="open = !open" @click.outside="open = false"
+                            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition">
+                        <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                        <span>نقش: <strong>{{ request.user.get_role_display }}</strong></span>
+                        <span class="text-[10px] text-slate-500">&#9662;</span>
+                    </button>
+                    <div x-show="open" x-cloak
+                         class="absolute left-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50">
+                        <div class="px-3 py-1.5 text-[11px] font-semibold text-slate-400 border-b border-slate-100">
+                            سوییچ یک‌کلیکی نقش کاربری
+                        </div>
+                        {% for du in demo_users %}
+                        <form method="post" action="/accounts/switch-role/">
+                            {% csrf_token %}
+                            <input type="hidden" name="username" value="{{ du.username }}">
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit"
+                                    class="w-full text-right px-3 py-2 text-xs flex items-center justify-between hover:bg-blue-50 transition
+                                           {% if du.username == request.user.username %}bg-blue-50/80 font-bold text-blue-700{% else %}text-slate-700{% endif %}">
+                                <span>{{ du.get_role_display }}</span>
+                                <span class="text-[10px] text-slate-400">{{ du.username }}</span>
+                            </button>
+                        </form>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Notifications Bell -->
+                <div class="relative" x-data="{ open: false }" data-tour="nav-notifications">
+                    <button type="button" @click="open = !open" @click.outside="open = false"
+                            class="relative inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition"
+                            title="اعلان‌ها و هشدارها">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                        </svg>
+                        {% if unread_notifications_count > 0 %}
+                        <span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">
+                            {{ unread_notifications_count }}
+                        </span>
+                        {% endif %}
+                    </button>
+                    <div x-show="open" x-cloak
+                         class="absolute left-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden z-50">
+                        <div class="px-3 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-800">اعلان‌های اخیر ({{ unread_notifications_count }} خوانده‌نشده)</span>
+                            <a href="/notifications/" class="text-[11px] font-semibold text-blue-600 hover:underline">مشاهده همه</a>
+                        </div>
+                        <div class="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                            {% for n in recent_notifications %}
+                            <a href="{% if n.technical_report %}/technical/reports/{{ n.technical_report.id }}/review/{% elif n.agreement %}/agreements/{{ n.agreement.id }}/{% else %}/notifications/{% endif %}"
+                               class="block px-3 py-2.5 hover:bg-slate-50 transition {% if not n.is_read %}bg-blue-50/40{% endif %}">
+                                <div class="text-xs font-bold text-slate-800 flex items-center justify-between gap-2">
+                                    <span class="truncate">{{ n.title }}</span>
+                                    {% if not n.is_read %}<span class="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>{% endif %}
+                                </div>
+                                <div class="text-[11px] text-slate-500 mt-1 line-clamp-2">{{ n.message }}</div>
+                            </a>
+                            {% empty %}
+                            <div class="p-4 text-center text-xs text-slate-400">اعلانی وجود ندارد.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reset Demo Data -->
+                <form method="post" action="/demo/reset/" onsubmit="return confirm('تمام تغییرات به داده‌های اولیه دمو بازنشانی شود؟');">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition"
+                            title="بازنشانی داده‌های دمو">
+                        <span>ریست دیتای دمو</span>
+                    </button>
+                </form>
+
+                <!-- Logout -->
+                <a href="/accounts/logout/"
+                   class="inline-flex items-center px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition">
+                    خروج
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="max-w-[1600px] w-full mx-auto flex-1 flex">
+        <!-- Sidebar -->
+        <aside class="no-print hidden lg:flex w-64 shrink-0 flex-col bg-white border-l border-slate-200 p-4 gap-1">
+            <div class="text-[11px] font-bold text-slate-400 px-3 py-1">منوی اصلی سامانه</div>
+            <a href="/" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition {% if request.path == '/' %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+                <span>داشبورد مدیریتی</span>
+            </a>
+            <a href="/agreements/" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition {% if '/agreements/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+                <span>توافقنامه‌ها و پروژه‌ها</span>
+            </a>
+            <a href="/engineers/" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition {% if '/engineers/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+                <span>مهندسان و مشاوران</span>
+            </a>
+            <a href="/notifications/" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition {% if '/notifications/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+                <span>کارتابل اعلان‌ها</span>
+                {% if unread_notifications_count > 0 %}
+                <span class="px-2 py-0.5 rounded-full text-xs bg-red-100 text-red-700 font-bold">{{ unread_notifications_count }}</span>
+                {% endif %}
+            </a>
+
+            <div class="mt-4 pt-3 border-t border-slate-100" data-tour="step-11-reports-menu">
+                <div class="text-[11px] font-bold text-slate-400 px-3 py-1">گزارش‌های جامع و بیلان</div>
+                <a href="/reports/employer-statement/" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition {% if '/reports/employer-statement/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+                    <span>صورتحساب کارفرما</span>
+                </a>
+                <a href="/reports/engineer-statement/" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition {% if '/reports/engineer-statement/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+                    <span>صورتحساب جامع مهندس</span>
+                </a>
+                <a href="/reports/revenue-balance/" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition {% if '/reports/revenue-balance/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+                    <span>بیلان درآمد سالانه</span>
+                </a>
+                <a href="/reports/cost-balance/" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition {% if '/reports/cost-balance/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+                    <span>بیلان هزینه سالانه</span>
+                </a>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100">
+                <div class="text-[11px] font-bold text-slate-400 px-3 py-1">مدیریت و تنظیمات</div>
+                <a href="/fiscal-year/manage/" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition {% if '/fiscal-year/manage/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+                    <span>مدیریت و بستن سال مالی</span>
+                </a>
+                <a href="/settings/" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition {% if '/settings/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+                    <span>تنظیمات پایه و کارفرمایان</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Content Area -->
+        <main class="flex-1 min-w-0 p-4 md:p-6 pb-28">
+            <!-- Mobile Quick Nav -->
+            <div class="no-print lg:hidden mb-4 flex gap-2 overflow-x-auto pb-1">
+                <a href="/" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold whitespace-nowrap">داشبورد</a>
+                <a href="/agreements/" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold whitespace-nowrap">توافقنامه‌ها</a>
+                <a href="/engineers/" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold whitespace-nowrap">مهندسان</a>
+                <a href="/reports/employer-statement/" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold whitespace-nowrap">صورتحساب کارفرما</a>
+                <a href="/reports/revenue-balance/" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold whitespace-nowrap">بیلان درآمد</a>
+                <a href="/reports/cost-balance/" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold whitespace-nowrap">بیلان هزینه</a>
+                <a href="/fiscal-year/manage/" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold whitespace-nowrap">سال مالی</a>
+            </div>
+
+            {% if active_fiscal_year and active_fiscal_year.is_closed %}
+            <div class="no-print mb-4 p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm flex items-center justify-between gap-3">
+                <div>
+                    <strong>حالت فقط خواندنی:</strong> سال مالی <strong>{{ active_fiscal_year.year }}</strong> بسته شده است و امکان ثبت یا ویرایش اطلاعات در این سال وجود ندارد.
+                </div>
+                {% if request.user.role == 'ADMIN' %}
+                <a href="/fiscal-year/manage/" class="px-3 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-bold shrink-0">
+                    مدیریت سال مالی
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if messages %}
+            <div class="no-print mb-4 space-y-2">
+                {% for message in messages %}
+                <div class="p-3.5 rounded-xl text-sm border flex items-center justify-between
+                    {% if message.tags == 'error' %}bg-red-50 text-red-800 border-red-200
+                    {% elif message.tags == 'warning' %}bg-amber-50 text-amber-800 border-amber-200
+                    {% elif message.tags == 'success' %}bg-emerald-50 text-emerald-800 border-emerald-200
+                    {% else %}bg-blue-50 text-blue-800 border-blue-200{% endif %}">
+                    <span>{{ message }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Floating Onboarding Dock -->
+    <div id="onboarding-dock" class="no-print hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[95%] max-w-4xl bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 p-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 mb-1">
+                    <span id="dock-step-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-500 text-white">گام ۱ از ۱۲</span>
+                    <span id="dock-step-title" class="text-sm font-extrabold text-white truncate"></span>
+                </div>
+                <p id="dock-step-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap shrink-0">
+                <button type="button" id="dock-btn-role" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 transition">
+                    سوییچ به نقش موردنیاز
+                </button>
+                <button type="button" id="dock-btn-autofill" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-slate-950 transition">
+                    پُر کردن خودکار فرم (Auto-Fill)
+                </button>
+                <button type="button" id="dock-btn-goto" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition">
+                    رفتن به صفحه این گام
+                </button>
+                <button type="button" id="dock-btn-next" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-500 hover:bg-indigo-600 text-white transition">
+                    گام بعدی &larr;
+                </button>
+                <button type="button" id="dock-btn-stop" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-700 hover:bg-slate-600 text-slate-200 transition">
+                    توقف تور
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.ERP_CONTEXT = {
+            currentUserRole: "{{ request.user.role|default:'' }}",
+            currentUsername: "{{ request.user.username|default:'' }}",
+            activeFiscalYear: "{{ active_fiscal_year.year|default:'' }}",
+            csrfToken: "{{ csrf_token }}"
+        };
+    </script>
+    <script src="{% static 'js/onboarding.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

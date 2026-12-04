@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load persian_tags %}
+
+{% block title %}مدیریت و بستن سال مالی{% endblock %}
+
+{% block content %}
+<div class="space-y-6" data-tour="step-12-close-year">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900">مدیریت، بستن و بازگشایی سال مالی</h1>
+            <p class="text-xs text-slate-500 mt-1">بستن سال مالی باعث قفل شدن تمام عملیات ثبت و ویرایش در آن سال برای تمام نقش‌ها می‌شود.</p>
+        </div>
+    </div>
+
+    <!-- Fiscal Years Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-right">
+                <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                    <tr>
+                        <th class="px-4 py-3">سال مالی</th>
+                        <th class="px-4 py-3">تاریخ شروع</th>
+                        <th class="px-4 py-3">تاریخ پایان</th>
+                        <th class="px-4 py-3">وضعیت</th>
+                        <th class="px-4 py-3">توضیحات بستن</th>
+                        <th class="px-4 py-3">عملیات</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for fy in fiscal_years %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-extrabold text-slate-900">{{ fy.year }}</td>
+                        <td class="px-4 py-3 tabular-nums">{{ fy.start_date|to_jalali }}</td>
+                        <td class="px-4 py-3 tabular-nums">{{ fy.end_date|to_jalali }}</td>
+                        <td class="px-4 py-3">
+                            {% if fy.is_closed %}
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">بسته‌شده</span>
+                            {% else %}
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">باز</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-xs text-slate-500">
+                            {% if fy.closed_at %}
+                                توسط {{ fy.closed_by.get_full_name_or_username }} در {{ fy.closed_at|to_jalali_dt }}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td class="px-4 py-3 flex items-center gap-2">
+                            {% if request.user.role == 'ADMIN' %}
+                                {% if fy.is_closed %}
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="reopen">
+                                    <input type="hidden" name="fiscal_year_id" value="{{ fy.id }}">
+                                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                                        بازگشایی مجدد
+                                    </button>
+                                </form>
+                                {% else %}
+                                <form method="post" onsubmit="return confirm('آیا از بستن سال مالی {{ fy.year }} مطمئن هستید؟');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="close">
+                                    <input type="hidden" name="fiscal_year_id" value="{{ fy.id }}">
+                                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">
+                                        بستن سال مالی
+                                    </button>
+                                </form>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-xs text-slate-400">فقط ادمین</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if request.user.role == 'ADMIN' %}
+    <!-- Create New Fiscal Year -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <h2 class="text-base font-bold text-slate-900 mb-4">ایجاد سال مالی جدید</h2>
+        <form method="post" class="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">سال (مثلاً 1406)</label>
+                <input type="number" name="year" required min="1400" max="1450" placeholder="1406"
+                       class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">تاریخ شروع (شمسی)</label>
+                <input type="text" name="start_date" placeholder="1406/01/01"
+                       class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">تاریخ پایان (شمسی)</label>
+                <input type="text" name="end_date" placeholder="1406/12/29"
+                       class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-bold">
+                ثبت سال مالی
+            </button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+{% load persian_tags %}
+
+{% block title %}داشبورد مدیریتی — سامانه کنترل پروژه{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900">داشبورد مدیریتی و پایش پروژه‌های استان اصفهان</h1>
+            <p class="text-xs text-slate-500 mt-1">
+                نمای کلی عملکرد توافقنامه‌ها، گردش مالی و وضعیت شهرستان‌ها (سال مالی فعال: <strong>{{ active_fiscal_year.year }}</strong>)
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="/agreements/create/" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm transition">
+                + ثبت توافقنامه جدید
+            </a>
+            <a href="/engineers/create/" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition">
+                + ثبت مهندس
+            </a>
+        </div>
+    </div>
+
+    <!-- 4 KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-semibold text-slate-500">کل توافقنامه‌های سازمان</div>
+            <div class="mt-2 flex items-baseline justify-between">
+                <span class="text-2xl font-black text-slate-900 tabular-nums">{{ all_agreements_count }}</span>
+                <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-lg">
+                    {{ in_progress_count }} در حال اجرا | {{ completed_count }} تکمیل‌شده
+                </span>
+            </div>
+            <div class="mt-2 text-[11px] text-slate-400">ثبت‌شده در سال {{ active_fiscal_year.year }}: {{ total_agreements_count }} مورد</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-semibold text-slate-500">جمع مبلغ موثر توافقنامه‌ها</div>
+            <div class="mt-2 text-2xl font-black text-emerald-700 tabular-nums">{{ total_contract_value|rial }}</div>
+            <div class="mt-2 text-[11px] text-slate-400">ریال (با احتساب آخرین الحاقیه‌ها)</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-semibold text-slate-500">مجموع دریافتی از شهرداری‌ها</div>
+            <div class="mt-2 text-2xl font-black text-indigo-700 tabular-nums">{{ total_receipts|rial }}</div>
+            <div class="mt-2 text-[11px] text-slate-400">پرداختی به مهندسان: {{ total_engineer_payments|rial }} ریال</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-semibold text-slate-500">گزارش‌های منتظر تایید مدیر آتلیه</div>
+            <div class="mt-2 flex items-baseline justify-between">
+                <span class="text-2xl font-black {% if pending_reports_count > 0 %}text-rose-600{% else %}text-slate-900{% endif %} tabular-nums">
+                    {{ pending_reports_count }}
+                </span>
+                <a href="/notifications/" class="text-xs font-bold text-blue-600 hover:underline">مشاهده کارتابل &larr;</a>
+            </div>
+            <div class="mt-2 text-[11px] text-slate-400">مهندسان فعال همکار: {{ active_engineers_count }} نفر</div>
+        </div>
+    </div>
+
+    <!-- Interactive Isfahan Map + Counties List -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6" data-tour="step-2-isfahan-map"
+         x-data="isfahanMapApp()">
+        <!-- SVG Map Card -->
+        <div class="xl:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">نقشه تعاملی شهرستان‌های استان اصفهان</h2>
+                    <p class="text-xs text-slate-500">روی هر شهرستان کلیک کنید تا پروژه‌ها و آمار آن در پنل مجاور نمایش داده شود.</p>
+                </div>
+                <button type="button" x-show="selectedCode" @click="clearSelection()"
+                        class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">
+                    نمایش همه استان
+                </button>
+            </div>
+
+            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-3">
+                <svg viewBox="0 0 760 540" class="w-full h-auto select-none" role="img" aria-label="نقشه شهرستان‌های استان اصفهان">
+                    <!-- North / Northwest -->
+                    <g @click="selectCounty('kashan')" data-map-code="kashan">
+                        <polygon points="270,35 375,30 390,115 280,125"
+                                 :class="{'active-county': selectedCode==='kashan'}"
+                                 :fill="countyFill('kashan')" class="isfahan-county-shape"/>
+                        <text x="330" y="82" text-anchor="middle" class="text-[12px] font-bold fill-slate-900 pointer-events-none">کاشان</text>
+                    </g>
+
+                    <g @click="selectCounty('aran_bidgol')" data-map-code="aran_bidgol">
+                        <polygon points="375,30 500,35 510,125 390,115"
+                                 :class="{'active-county': selectedCode==='aran_bidgol'}"
+                                 :fill="countyFill('aran_bidgol')" class="isfahan-county-shape"/>
+                        <text x="445" y="82" text-anchor="middle" class="text-[11px] font-bold fill-slate-900 pointer-events-none">آران و بیدگل</text>
+                    </g>
+
+                    <g @click="selectCounty('ardestan')" data-map-code="ardestan">
+                        <polygon points="390,115 540,125 535,235 385,220"
+                                 :class="{'active-county': selectedCode==='ardestan'}"
+                                 :fill="countyFill('ardestan')" class="isfahan-county-shape"/>
+                        <text x="462" y="178" text-anchor="middle" class="text-[12px] font-bold fill-slate-900 pointer-events-none">اردستان</text>
+                    </g>
+
+                    <g @click="selectCounty('naein')" data-map-code="naein">
+                        <polygon points="540,125 725,145 715,355 520,335 535,235"
+                                 :class="{'active-county': selectedCode==='naein'}"
+                                 :fill="countyFill('naein')" class="isfahan-county-shape"/>
+                        <text x="625" y="245" text-anchor="middle" class="text-[13px] font-bold fill-slate-900 pointer-events-none">نائین</text>
+                    </g>
+
+                    <!-- West / Northwest -->
+                    <g @click="selectCounty('golpayegan')" data-map-code="golpayegan">
+                        <polygon points="105,95 215,90 225,180 95,185"
+                                 :class="{'active-county': selectedCode==='golpayegan'}"
+                                 :fill="countyFill('golpayegan')" class="isfahan-county-shape"/>
+                        <text x="160" y="142" text-anchor="middle" class="text-[12px] font-bold fill-slate-900 pointer-events-none">گلپایگان</text>
+                    </g>
+
+                    <g @click="selectCounty('shahinshahr')" data-map-code="shahinshahr">
+                        <polygon points="215,90 280,125 385,220 260,235 225,180"
+                                 :class="{'active-county': selectedCode==='shahinshahr'}"
+                                 :fill="countyFill('shahinshahr')" class="isfahan-county-shape"/>
+                        <text x="295" y="180" text-anchor="middle" class="text-[11px] font-bold fill-slate-900 pointer-events-none">شاهین‌شهر و میمه</text>
+                    </g>
+
+                    <g @click="selectCounty('fereydunshahr')" data-map-code="fereydunshahr">
+                        <polygon points="45,190 155,185 165,310 50,305"
+                                 :class="{'active-county': selectedCode==='fereydunshahr'}"
+                                 :fill="countyFill('fereydunshahr')" class="isfahan-county-shape"/>
+                        <text x="105" y="250" text-anchor="middle" class="text-[11px] font-bold fill-slate-900 pointer-events-none">فریدون‌شهر</text>
+                    </g>
+
+                    <!-- Central Ring -->
+                    <g @click="selectCounty('najafabad')" data-map-code="najafabad">
+                        <polygon points="155,185 260,235 245,305 165,310"
+                                 :class="{'active-county': selectedCode==='najafabad'}"
+                                 :fill="countyFill('najafabad')" class="isfahan-county-shape"/>
+                        <text x="205" y="260" text-anchor="middle" class="text-[11px] font-bold fill-slate-900 pointer-events-none">نجف‌آباد</text>
+                    </g>
+
+                    <g @click="selectCounty('khomeinishahr')" data-map-code="khomeinishahr">
+                        <polygon points="260,235 320,230 325,290 265,295"
+                                 :class="{'active-county': selectedCode==='khomeinishahr'}"
+                                 :fill="countyFill('khomeinishahr')" class="isfahan-county-shape"/>
+                        <text x="292" y="267" text-anchor="middle" class="text-[10px] font-bold fill-slate-900 pointer-events-none">خمینی‌شهر</text>
+                    </g>
+
+                    <g @click="selectCounty('falavarjan')" data-map-code="falavarjan">
+                        <polygon points="245,305 325,290 330,360 240,365"
+                                 :class="{'active-county': selectedCode==='falavarjan'}"
+                                 :fill="countyFill('falavarjan')" class="isfahan-county-shape"/>
+                        <text x="286" y="332" text-anchor="middle" class="text-[11px] font-bold fill-slate-900 pointer-events-none">فلاورجان</text>
+                    </g>
+
+                    <g @click="selectCounty('isfahan')" data-map-code="isfahan">
+                        <polygon points="320,230 535,235 520,375 330,360"
+                                 :class="{'active-county': selectedCode==='isfahan'}"
+                                 :fill="countyFill('isfahan')" class="isfahan-county-shape"/>
+                        <text x="425" y="305" text-anchor="middle" class="text-[14px] font-extrabold fill-slate-900 pointer-events-none">اصفهان</text>
+                    </g>
+
+                    <g @click="selectCounty('lenjan')" data-map-code="lenjan">
+                        <polygon points="150,310 245,305 240,385 155,390"
+                                 :class="{'active-county': selectedCode==='lenjan'}"
+                                 :fill="countyFill('lenjan')" class="isfahan-county-shape"/>
+                        <text x="196" y="352" text-anchor="middle" class="text-[11px] font-bold fill-slate-900 pointer-events-none">لنجان</text>
+                    </g>
+
+                    <g @click="selectCounty('mobarakeh')" data-map-code="mobarakeh">
+                        <polygon points="240,365 330,360 335,425 235,430"
+                                 :class="{'active-county': selectedCode==='mobarakeh'}"
+                                 :fill="countyFill('mobarakeh')" class="isfahan-county-shape"/>
+                        <text x="286" y="398" text-anchor="middle" class="text-[11px] font-bold fill-slate-900 pointer-events-none">مبارکه</text>
+                    </g>
+
+                    <!-- South -->
+                    <g @click="selectCounty('shahreza')" data-map-code="shahreza">
+                        <polygon points="330,360 475,370 460,460 335,450"
+                                 :class="{'active-county': selectedCode==='shahreza'}"
+                                 :fill="countyFill('shahreza')" class="isfahan-county-shape"/>
+                        <text x="405" y="415" text-anchor="middle" class="text-[12px] font-bold fill-slate-900 pointer-events-none">شهرضا</text>
+                    </g>
+
+                    <g @click="selectCounty('semirom')" data-map-code="semirom">
+                        <polygon points="175,430 335,425 360,515 190,515"
+                                 :class="{'active-county': selectedCode==='semirom'}"
+                                 :fill="countyFill('semirom')" class="isfahan-county-shape"/>
+                        <text x="268" y="476" text-anchor="middle" class="text-[13px] font-extrabold fill-slate-900 pointer-events-none">سمیرم</text>
+                    </g>
+                </svg>
+            </div>
+            <div class="mt-3 flex items-center gap-4 text-[11px] text-slate-500">
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-200 inline-block"></span> بدون پروژه</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-sky-300 inline-block"></span> دارای پروژه</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-blue-700 inline-block"></span> شهرستان انتخاب‌شده</span>
+            </div>
+        </div>
+
+        <!-- Synchronized Counties List & Selected County Projects -->
+        <div class="xl:col-span-5 space-y-4">
+            <!-- Selected County Panel -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5" x-show="selectedCounty" x-cloak>
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <span class="text-[11px] font-bold text-blue-600">شهرستان انتخاب‌شده</span>
+                        <h3 class="text-lg font-extrabold text-slate-900" x-text="selectedCounty ? selectedCounty.name : ''"></h3>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700"
+                          x-text="selectedCounty ? (selectedCounty.total_count + ' پروژه') : ''"></span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 mb-3 text-xs">
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <div class="text-slate-500">در حال اجرا / تکمیل‌شده</div>
+                        <div class="font-bold text-slate-800 mt-0.5"
+                             x-text="selectedCounty ? (selectedCounty.active_count + ' / ' + selectedCounty.completed_count) : ''"></div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <div class="text-slate-500">حجم ریالی پروژه‌ها</div>
+                        <div class="font-bold text-emerald-700 mt-0.5 tabular-nums"
+                             x-text="selectedCounty ? formatRial(selectedCounty.total_amount) + ' ریال' : ''"></div>
+                    </div>
+                </div>
+                <div class="space-y-2 max-h-56 overflow-y-auto">
+                    <template x-for="p in (selectedCounty ? selectedCounty.projects : [])" :key="p.id">
+                        <a :href="'/agreements/' + p.id + '/'"
+                           class="block p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 transition">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-slate-900" x-text="p.title"></span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700" x-text="p.progress + '%'"></span>
+                            </div>
+                            <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
+                                <span x-text="p.employer + ' (' + p.file_code + ')'"></span>
+                                <span x-text="formatRial(p.amount) + ' ریال'"></span>
+                            </div>
+                        </a>
+                    </template>
+                    <div x-show="selectedCounty && selectedCounty.projects.length === 0"
+                         class="p-4 text-center text-xs text-slate-400 bg-slate-50 rounded-xl">
+                        هنوز توافقنامه‌ای در این شهرستان ثبت نشده است.
+                    </div>
+                </div>
+            </div>
+
+            <!-- All Counties Sync Table -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold text-slate-900">فهرست شهرستان‌ها (همگام با نقشه)</h3>
+                    <span class="text-[11px] text-slate-400">کلیک برای انتخاب</span>
+                </div>
+                <div class="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                    {% for c in county_stats %}
+                    <button type="button"
+                            @click="selectCounty('{{ c.map_code }}')"
+                            data-county-row="{{ c.map_code }}"
+                            :class="{'bg-blue-50 border-r-4 border-blue-600': selectedCode === '{{ c.map_code }}'}"
+                            class="w-full px-4 py-2.5 flex items-center justify-between text-right hover:bg-slate-50 transition">
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">{{ c.name }}</div>
+                            <div class="text-[11px] text-slate-400 tabular-nums">{{ c.total_amount|rial }} ریال</div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold {% if c.total_count > 0 %}bg-blue-100 text-blue-800{% else %}bg-slate-100 text-slate-500{% endif %}">
+                            {{ c.total_count }} طرح
+                        </span>
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Agreements -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-900">آخرین توافقنامه‌های ثبت‌شده</h2>
+            <a href="/agreements/" class="text-xs font-bold text-blue-600 hover:underline">مشاهده همه توافقنامه‌ها &larr;</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-right">
+                <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
+                    <tr>
+                        <th class="px-4 py-3">کد پرونده</th>
+                        <th class="px-4 py-3">نام توافقنامه</th>
+                        <th class="px-4 py-3">کارفرما</th>
+                        <th class="px-4 py-3">شهرستان</th>
+                        <th class="px-4 py-3">مبلغ موثر (ریال)</th>
+                        <th class="px-4 py-3">وضعیت</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for ag in recent_agreements %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-bold text-blue-700">
+                            <a href="/agreements/{{ ag.id }}/" class="hover:underline">{{ ag.file_code }}</a>
+                        </td>
+                        <td class="px-4 py-3 font-semibold text-slate-900">
+                            <a href="/agreements/{{ ag.id }}/" class="hover:text-blue-700">{{ ag.title }}</a>
+                        </td>
+                        <td class="px-4 py-3 text-xs text-slate-600">{{ ag.employer.name }}</td>
+                        <td class="px-4 py-3 text-xs text-slate-600">{{ ag.county.name }}</td>
+                        <td class="px-4 py-3 text-xs font-bold tabular-nums">{{ ag.effective_amount|rial }}</td>
+                        <td class="px-4 py-3">
+                            {% if ag.status == 'COMPLETED' %}
+                            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">تکمیل‌شده</span>
+                            {% else %}
+                            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800">در حال اجرا</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function isfahanMapApp() {
+        const counties = {{ county_map_json|safe }};
+        return {
+            counties: counties,
+            selectedCode: null,
+            get selectedCounty() {
+                return this.selectedCode ? (this.counties[this.selectedCode] || null) : null;
+            },
+            selectCounty(code) {
+                this.selectedCode = code;
+            },
+            clearSelection() {
+                this.selectedCode = null;
+            },
+            countyFill(code) {
+                const c = this.counties[code];
+                if (!c || c.total_count === 0) return '#e2e8f0';
+                if (c.total_count >= 2) return '#60a5fa';
+                return '#93c5fd';
+            },
+            formatRial(val) {
+                return Number(val || 0).toLocaleString('en-US');
+            }
+        };
+    }
+</script>
+{% endblock %}

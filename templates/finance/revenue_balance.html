@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load persian_tags %}
+
+{% block title %}بیلان درآمد سالانه{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+    <div class="print-only-header text-center border-b-2 border-slate-800 pb-3 mb-4">
+        <div class="text-base font-black">سازمان خدمات طراحی شهرداری‌های استان اصفهان</div>
+        <div class="text-sm font-bold mt-1">بیلان درآمد سال مالی {{ selected_fy.year }}</div>
+    </div>
+
+    <div class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900">بیلان درآمد سالانه (۹ ستونه) — سال مالی {{ selected_fy.year }}</h1>
+            <p class="text-xs text-slate-500 mt-1">تفکیک دقیق درصد پیشرفت و درآمد شناسایی‌شده سال‌های قبل در مقابل سال جاری</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="?fiscal_year={{ selected_fy.id }}&export=excel"
+               class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">خروجی Excel</a>
+            <button type="button" onclick="window.print()"
+                    class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">چاپ / PDF</button>
+        </div>
+    </div>
+
+    <form method="get" class="no-print bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-end gap-3">
+        <div class="w-60">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">سال مالی مبنای بیلان</label>
+            <select name="fiscal_year" onchange="this.form.submit()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                {% for fy in fiscal_years %}
+                <option value="{{ fy.id }}" {% if selected_fy.id == fy.id %}selected{% endif %}>سال {{ fy.year }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+
+    {% if report %}
+    <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-right">
+                <thead class="bg-slate-100 border-b border-slate-200 font-bold text-slate-700">
+                    <tr>
+                        <th class="px-3 py-3">۱. نام کارفرما</th>
+                        <th class="px-3 py-3">۲. نام طرح</th>
+                        <th class="px-3 py-3">۳. مبلغ کل توافقنامه</th>
+                        <th class="px-3 py-3">۴. پیشرفت سال‌های قبل</th>
+                        <th class="px-3 py-3">۵. پیشرفت سال جاری</th>
+                        <th class="px-3 py-3">۶. جمع کل پیشرفت</th>
+                        <th class="px-3 py-3">۷. مبلغ متناسب با پیشرفت کل</th>
+                        <th class="px-3 py-3">۸. درآمد شناسایی‌شده سال قبل</th>
+                        <th class="px-3 py-3">۹. درآمد شناسایی‌شده سال جاری</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for r in report.rows %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-3 py-3 font-semibold">{{ r.employer.name }}</td>
+                        <td class="px-3 py-3 font-bold text-slate-900">{{ r.agreement.title }}</td>
+                        <td class="px-3 py-3 tabular-nums">{{ r.effective_amount|rial }}</td>
+                        <td class="px-3 py-3 tabular-nums text-slate-500">{{ r.p_prev }}%</td>
+                        <td class="px-3 py-3 tabular-nums font-bold text-blue-700">{{ r.p_curr }}%</td>
+                        <td class="px-3 py-3 tabular-nums font-extrabold">{{ r.p_total }}%</td>
+                        <td class="px-3 py-3 tabular-nums">{{ r.cumulative_amount|rial }}</td>
+                        <td class="px-3 py-3 tabular-nums text-slate-500">{{ r.rev_prev|rial }}</td>
+                        <td class="px-3 py-3 tabular-nums font-extrabold text-emerald-700">{{ r.rev_curr|rial }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="bg-slate-900 text-white font-bold">
+                    <tr>
+                        <td class="px-3 py-3" colspan="2">جمع کل سازمان</td>
+                        <td class="px-3 py-3 tabular-nums">{{ report.grand_totals.amount|rial }}</td>
+                        <td class="px-3 py-3" colspan="3">—</td>
+                        <td class="px-3 py-3 tabular-nums">{{ report.grand_totals.cumulative_amount|rial }}</td>
+                        <td class="px-3 py-3 tabular-nums">{{ report.grand_totals.rev_prev|rial }}</td>
+                        <td class="px-3 py-3 tabular-nums text-emerald-300">{{ report.grand_totals.rev_curr|rial }} ریال</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <!-- Employer Subtotals -->
+    <div class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h2 class="text-sm font-extrabold text-slate-900 mb-3">جمع درآمد سال جاری به تفکیک کارفرما</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            {% for sub in report.employer_subtotals %}
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                <span class="font-bold text-slate-800">{{ sub.employer.name }}</span>
+                <span class="font-extrabold text-emerald-700 tabular-nums">{{ sub.curr_rev|rial }} ریال</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

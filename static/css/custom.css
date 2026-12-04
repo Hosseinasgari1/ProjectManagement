@@ -1,0 +1,99 @@
+/* Base RTL Typography & Print Styles for Persian ERP */
+body {
+    font-family: 'Vazirmatn', Tahoma, sans-serif;
+    background-color: #f8fafc;
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Interactive Isfahan Map styles */
+.isfahan-county-shape {
+    transition: all 0.2s ease;
+    cursor: pointer;
+    stroke: #ffffff;
+    stroke-width: 1.8;
+}
+
+.isfahan-county-shape:hover {
+    filter: brightness(0.92);
+    stroke: #1e3a8a;
+    stroke-width: 2.5;
+}
+
+.isfahan-county-shape.active-county {
+    fill: #1d4ed8 !important;
+    stroke: #fbbf24 !important;
+    stroke-width: 3;
+}
+
+/* Driver.js RTL overrides */
+.driver-popover {
+    font-family: 'Vazirmatn', Tahoma, sans-serif !important;
+    direction: rtl !important;
+    text-align: right !important;
+}
+
+@media print {
+    @page {
+        size: A4 landscape;
+        margin: 10mm;
+    }
+
+    body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 10pt !important;
+    }
+
+    .no-print,
+    aside,
+    header,
+    #onboarding-dock,
+    .driver-popover,
+    .driver-overlay {
+        display: none !important;
+    }
+
+    main {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        break-inside: avoid;
+    }
+
+    table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        page-break-inside: auto;
+    }
+
+    tr {
+        page-break-inside: avoid;
+        page-break-after: auto;
+    }
+
+    th, td {
+        border: 1px solid #94a3b8 !important;
+        padding: 4px 6px !important;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+
+    .print-only-header {
+        display: block !important;
+    }
+}
+
+.print-only-header {
+    display: none;
+}

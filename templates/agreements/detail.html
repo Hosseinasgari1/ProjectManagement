@@ -1,0 +1,607 @@
+{% extends "base.html" %}
+{% load persian_tags %}
+
+{% block title %}پرونده {{ agreement.file_code }} — {{ agreement.title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Top Summary Card -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 text-xs font-black">{{ agreement.file_code }}</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">سال {{ agreement.fiscal_year.year }}</span>
+                    {% if agreement.status == 'COMPLETED' %}
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">تکمیل‌شده (۱۰۰٪)</span>
+                    {% else %}
+                    <span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">در حال اجرا</span>
+                    {% endif %}
+                </div>
+                <h1 class="text-xl font-extrabold text-slate-900 mt-2">{{ agreement.title }}</h1>
+                <p class="text-xs text-slate-500 mt-1">{{ agreement.employer.name }} ({{ agreement.county.name }}) | شماره توافقنامه: {{ agreement.agreement_number }}</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-slate-500">مبلغ موثر</div>
+                    <div class="font-extrabold text-emerald-700 mt-0.5 tabular-nums">{{ agreement.effective_amount|rial }} ریال</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-slate-500">تاریخ پایان موثر</div>
+                    <div class="font-extrabold text-slate-900 mt-0.5 tabular-nums">{{ agreement.effective_end_date|to_jalali }}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-slate-500">پیشرفت تاییدشده</div>
+                    <div class="font-extrabold text-blue-700 mt-0.5 tabular-nums">{{ approved_progress }}%</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-slate-500">دریافتی از کارفرما</div>
+                    <div class="font-extrabold text-indigo-700 mt-0.5 tabular-nums">{{ total_received|rial }} ریال</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7 Tabs Navigation -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="flex overflow-x-auto border-b border-slate-200 bg-slate-50 px-3 gap-1">
+            <a href="?tab=info" class="px-4 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition {% if active_tab == 'info' %}border-blue-700 text-blue-700 bg-white{% else %}border-transparent text-slate-600 hover:text-slate-900{% endif %}">
+                ۱. مشخصات و الحاقیه
+            </a>
+            <a href="?tab=docs" class="px-4 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition {% if active_tab == 'docs' %}border-blue-700 text-blue-700 bg-white{% else %}border-transparent text-slate-600 hover:text-slate-900{% endif %}">
+                ۲. آرشیو مستندات ({{ documents|length }})
+            </a>
+            <a href="?tab=engineers" class="px-4 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition {% if active_tab == 'engineers' %}border-blue-700 text-blue-700 bg-white{% else %}border-transparent text-slate-600 hover:text-slate-900{% endif %}">
+                ۳. قرارداد مهندسان ({{ engineer_contracts|length }})
+            </a>
+            <a href="?tab=technical" class="px-4 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition {% if active_tab == 'technical' %}border-blue-700 text-blue-700 bg-white{% else %}border-transparent text-slate-600 hover:text-slate-900{% endif %}">
+                ۴. فنی و پیشرفت ({{ technical_reports|length }})
+            </a>
+            <a href="?tab=finance" class="px-4 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition {% if active_tab == 'finance' %}border-blue-700 text-blue-700 bg-white{% else %}border-transparent text-slate-600 hover:text-slate-900{% endif %}">
+                ۵. امور مالی
+            </a>
+            <a href="?tab=activities" class="px-4 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition {% if active_tab == 'activities' %}border-blue-700 text-blue-700 bg-white{% else %}border-transparent text-slate-600 hover:text-slate-900{% endif %}">
+                ۶. دفتر فعالیت‌ها ({{ activities|length }})
+            </a>
+            <a href="?tab=history" class="px-4 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition {% if active_tab == 'history' %}border-blue-700 text-blue-700 bg-white{% else %}border-transparent text-slate-600 hover:text-slate-900{% endif %}">
+                ۷. تاریخچه تغییرات
+            </a>
+        </div>
+
+        <div class="p-6">
+            <!-- TAB 1: Info & Addendums -->
+            {% if active_tab == 'info' %}
+            <div class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <div><span class="text-slate-500 text-xs">موضوع:</span> <div class="font-semibold mt-0.5">{{ agreement.subject }}</div></div>
+                    <div><span class="text-slate-500 text-xs">تاریخ توافقنامه:</span> <div class="font-semibold mt-0.5 tabular-nums">{{ agreement.agreement_date|to_jalali }}</div></div>
+                    <div><span class="text-slate-500 text-xs">مبلغ اولیه:</span> <div class="font-semibold mt-0.5 tabular-nums">{{ agreement.initial_amount|rial }} ریال</div></div>
+                    <div><span class="text-slate-500 text-xs">تاریخ شروع / پایان اولیه:</span> <div class="font-semibold mt-0.5 tabular-nums">{{ agreement.start_date|to_jalali }} تا {{ agreement.end_date|to_jalali }}</div></div>
+                    <div><span class="text-slate-500 text-xs">ثبت دبیرخانه:</span> <div class="font-semibold mt-0.5">{{ agreement.secretariat_reg_number }} ({{ agreement.secretariat_delivery_date|to_jalali }})</div></div>
+                    <div>
+                        <span class="text-slate-500 text-xs">مسئولیت بیمه و فایل:</span>
+                        <div class="font-semibold mt-0.5 flex items-center gap-3">
+                            <span>{{ agreement.get_insurance_responsibility_display }}</span>
+                            {% if agreement.main_file %}
+                            <a href="{{ agreement.main_file.url }}" target="_blank" class="text-xs text-blue-600 hover:underline">دانلود اسکن اصلی</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Addendum Form -->
+                <div class="border border-slate-200 rounded-2xl p-5" data-tour="step-6-addendum-form">
+                    <h3 class="text-sm font-extrabold text-slate-900 mb-3">ثبت الحاقیه / اصلاحیه جدید (با حفظ نسخه قبلی)</h3>
+                    <form method="post" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add_addendum">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">شماره الحاقیه *</label>
+                            <input type="text" name="addendum_number" required placeholder="ADD-1405-01" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">تاریخ الحاقیه (شمسی) *</label>
+                            <input type="text" name="addendum_date" required placeholder="1405/03/01" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">مبلغ کل جدید (ریال) *</label>
+                            <input type="number" name="new_total_amount" min="1" required value="{{ agreement.effective_amount }}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">مدت جدید (عدد) *</label>
+                            <input type="number" name="new_duration" min="1" required value="{{ agreement.duration }}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">تاریخ پایان جدید (شمسی) *</label>
+                            <input type="text" name="new_end_date" required placeholder="1405/11/15" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">فایل الحاقیه *</label>
+                            <input type="file" name="file" required class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-slate-50">
+                        </div>
+                        <div class="md:col-span-2">
+                            <input type="text" name="description" placeholder="توضیحات الحاقیه (اختیاری)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        </div>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">
+                            ثبت الحاقیه جدید
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Addendums List -->
+                <div>
+                    <h3 class="text-sm font-extrabold text-slate-900 mb-2">سوابق الحاقیه‌ها</h3>
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-xs text-right">
+                            <thead class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600">
+                                <tr>
+                                    <th class="px-3 py-2.5">شماره</th>
+                                    <th class="px-3 py-2.5">تاریخ</th>
+                                    <th class="px-3 py-2.5">مبلغ قبلی</th>
+                                    <th class="px-3 py-2.5">مبلغ کل جدید</th>
+                                    <th class="px-3 py-2.5">پایان قبلی</th>
+                                    <th class="px-3 py-2.5">پایان جدید</th>
+                                    <th class="px-3 py-2.5">فایل</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                {% for ad in addendums %}
+                                <tr>
+                                    <td class="px-3 py-2.5 font-bold">{{ ad.addendum_number }}</td>
+                                    <td class="px-3 py-2.5 tabular-nums">{{ ad.addendum_date|to_jalali }}</td>
+                                    <td class="px-3 py-2.5 tabular-nums text-slate-500">{{ ad.previous_amount|rial }}</td>
+                                    <td class="px-3 py-2.5 tabular-nums font-bold text-emerald-700">{{ ad.new_total_amount|rial }}</td>
+                                    <td class="px-3 py-2.5 tabular-nums text-slate-500">{{ ad.previous_end_date|to_jalali }}</td>
+                                    <td class="px-3 py-2.5 tabular-nums font-bold">{{ ad.new_end_date|to_jalali }}</td>
+                                    <td class="px-3 py-2.5"><a href="{{ ad.file.url }}" target="_blank" class="text-blue-600 hover:underline">دانلود</a></td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="7" class="px-3 py-4 text-center text-slate-400">الحاقیه‌ای ثبت نشده است.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: Documents Archive -->
+            {% elif active_tab == 'docs' %}
+            <div class="space-y-6">
+                <form method="post" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 items-end">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_document">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">دسته‌بندی</label>
+                        <select name="category" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                            <option value="AGREEMENT">اسناد توافقنامه</option>
+                            <option value="TECHNICAL">فنی</option>
+                            <option value="FINANCIAL">مالی</option>
+                            <option value="OTHER">سایر</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">عنوان سند *</label>
+                        <input type="text" name="title" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">فایل *</label>
+                        <input type="file" name="file" required class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white">
+                    </div>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">بارگذاری سند</button>
+                </form>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {% for doc in documents %}
+                    <div class="p-4 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">{{ doc.get_category_display }}</span>
+                            <div class="text-xs font-bold text-slate-900 mt-1">{{ doc.title }}</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">{{ doc.uploaded_by.get_full_name_or_username }} | {{ doc.created_at|to_jalali }}</div>
+                        </div>
+                        <a href="{{ doc.file.url }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold shrink-0">دانلود</a>
+                    </div>
+                    {% empty %}
+                    <div class="col-span-3 p-6 text-center text-xs text-slate-400">هنوز سندی در آرشیو بارگذاری نشده است.</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- TAB 3: Engineer Contracts -->
+            {% elif active_tab == 'engineers' %}
+            <div class="space-y-6" data-tour="step-5-engineer-contract">
+                <div class="border border-slate-200 rounded-2xl p-5">
+                    <h3 class="text-sm font-extrabold text-slate-900 mb-3">ثبت قرارداد جدید مهندس روی این پروژه</h3>
+                    <form method="post" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add_engineer_contract">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">مهندس *</label>
+                            <select name="engineer_id" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                                {% for eng in all_engineers %}
+                                <option value="{{ eng.id }}">{{ eng.full_name }} ({{ eng.primary_specialty.name }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">شماره قرارداد *</label>
+                            <input type="text" name="contract_number" required placeholder="EC-1405-99" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">موضوع فعالیت *</label>
+                            <input type="text" name="title" required placeholder="طراحی و محاسبات" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">مبلغ قرارداد (ریال) *</label>
+                            <input type="number" name="contract_amount" min="1" required placeholder="350000000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">تاریخ قرارداد (شمسی) *</label>
+                            <input type="text" name="contract_date" required placeholder="1405/02/20" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">تاریخ شروع *</label>
+                            <input type="text" name="start_date" required placeholder="1405/02/20" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">تاریخ پایان *</label>
+                            <input type="text" name="end_date" required placeholder="1405/08/20" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">مسئولیت بیمه</label>
+                            <select name="insurance_responsibility" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                                <option value="CONSULTANT">مشاور</option>
+                                <option value="EMPLOYER">کارفرما</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-4 flex justify-end">
+                            <button type="submit" class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">
+                                ثبت قرارداد مهندس
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-xs text-right">
+                        <thead class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600">
+                            <tr>
+                                <th class="px-3 py-2.5">مهندس</th>
+                                <th class="px-3 py-2.5">تخصص</th>
+                                <th class="px-3 py-2.5">شماره قرارداد</th>
+                                <th class="px-3 py-2.5">موضوع</th>
+                                <th class="px-3 py-2.5">مبلغ قرارداد</th>
+                                <th class="px-3 py-2.5">پیشرفت مستقل</th>
+                                <th class="px-3 py-2.5">پرونده مهندس</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {% for ec in engineer_contracts %}
+                            <tr>
+                                <td class="px-3 py-2.5 font-bold">{{ ec.engineer.full_name }}</td>
+                                <td class="px-3 py-2.5">{{ ec.engineer.primary_specialty.name }}</td>
+                                <td class="px-3 py-2.5">{{ ec.contract_number }}</td>
+                                <td class="px-3 py-2.5">{{ ec.title }}</td>
+                                <td class="px-3 py-2.5 font-bold tabular-nums">{{ ec.contract_amount|rial }} ریال</td>
+                                <td class="px-3 py-2.5 font-bold text-blue-700">{{ ec.approved_progress }}%</td>
+                                <td class="px-3 py-2.5">
+                                    <a href="/engineers/{{ ec.engineer.id }}/?tab=history" class="text-blue-600 hover:underline font-semibold">مشاهده سوابق همکاری</a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="7" class="px-3 py-4 text-center text-slate-400">هنوز قراردادی با مهندسان برای این پروژه ثبت نشده است.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 4: Technical Reports & Progress -->
+            {% elif active_tab == 'technical' %}
+            <div class="space-y-6" data-tour="step-7-tech-report" x-data="{ hasProgress: true }">
+                <div class="border border-slate-200 rounded-2xl p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-extrabold text-slate-900">ثبت گزارش فنی جدید</h3>
+                        <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">
+                            آخرین پیشرفت تاییدشده طرح: {{ approved_progress }}%
+                        </span>
+                    </div>
+                    <form method="post" enctype="multipart/form-data" class="space-y-4">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add_technical_report">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">عنوان گزارش *</label>
+                                <input type="text" name="title" required placeholder="گزارش پیشرفت مرحله میانی" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">تاریخ گزارش (شمسی) *</label>
+                                <input type="text" name="report_date" required placeholder="1405/03/15" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">فایل پیوست</label>
+                                <input type="file" name="attachment" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-slate-50">
+                            </div>
+                            <div class="md:col-span-3">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">شرح گزارش *</label>
+                                <textarea name="description" rows="2" required placeholder="شرح اقدامات انجام‌شده..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"></textarea>
+                            </div>
+                        </div>
+
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                            <input type="checkbox" name="has_progress" x-model="hasProgress" checked class="rounded border-slate-300 text-blue-600">
+                            <span>این گزارش شامل اعلام درصد پیشرفت تجمعی است (نیازمند تایید مدیر آتلیه)</span>
+                        </label>
+
+                        <div x-show="hasProgress" class="bg-blue-50/50 border border-blue-200 rounded-xl p-4 space-y-4">
+                            <div class="max-w-xs">
+                                <label class="block text-xs font-bold text-blue-900 mb-1">
+                                    درصد پیشرفت کل طرح (تجمعی - حداقل {{ approved_progress }}٪) *
+                                </label>
+                                <input type="number" step="0.01" min="{{ approved_progress }}" max="100" name="project_progress_total"
+                                       :required="hasProgress" placeholder="مثلاً 50"
+                                       class="w-full rounded-xl border border-blue-300 px-3 py-2 text-sm font-bold bg-white">
+                            </div>
+
+                            {% if engineer_contracts %}
+                            <div>
+                                <div class="text-xs font-bold text-slate-700 mb-2">درصد پیشرفت تجمعی هر مهندس در این پروژه:</div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    {% for ec in engineer_contracts %}
+                                    <div class="bg-white rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-3">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            {% if ec.engineer.photo %}
+                                            <img src="{{ ec.engineer.photo.url }}" alt="{{ ec.engineer.full_name }}" class="w-10 h-10 rounded-full object-cover border border-slate-200">
+                                            {% else %}
+                                            <div class="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center text-xs font-bold">{{ ec.engineer.first_name|slice:":1" }}</div>
+                                            {% endif %}
+                                            <div class="min-w-0">
+                                                <div class="text-xs font-bold text-slate-900 truncate">{{ ec.engineer.full_name }}</div>
+                                                <div class="text-[11px] text-slate-500 truncate">{{ ec.title }} (فعلی: {{ ec.approved_progress }}%)</div>
+                                            </div>
+                                        </div>
+                                        <input type="number" step="0.01" min="{{ ec.approved_progress }}" max="100"
+                                               name="eng_prog_{{ ec.id }}" value="{{ ec.approved_progress }}"
+                                               class="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold text-center">
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button type="submit" class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">
+                                ثبت گزارش فنی
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Reports Table -->
+                <div class="space-y-3">
+                    <h3 class="text-sm font-extrabold text-slate-900">فهرست گزارش‌های فنی ثبت‌شده</h3>
+                    {% for tr in technical_reports %}
+                    <div class="border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-sm font-bold text-slate-900">{{ tr.title }}</span>
+                                {% if tr.approval_status == 'APPROVED' %}
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">تاییدشده</span>
+                                {% elif tr.approval_status == 'PENDING' %}
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">منتظر تایید مدیر آتلیه</span>
+                                {% elif tr.approval_status == 'REJECTED' %}
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">تاییدنشده</span>
+                                {% else %}
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">گزارش عادی</span>
+                                {% endif %}
+                                {% if tr.has_progress %}
+                                <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-700">پیشرفت طرح: {{ tr.project_progress_total }}%</span>
+                                {% endif %}
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">{{ tr.description }}</p>
+                            <div class="text-[11px] text-slate-400 mt-1">تاریخ: {{ tr.report_date|to_jalali }} | ثبت‌کننده: {{ tr.created_by.get_full_name_or_username }}</div>
+                        </div>
+                        {% if tr.has_progress %}
+                        <a href="/technical/reports/{{ tr.id }}/review/" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold shrink-0">
+                            بررسی / تایید مدیر آتلیه
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <div class="p-6 text-center text-xs text-slate-400">گزارش فنی ثبت نشده است.</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- TAB 5: Finance -->
+            {% elif active_tab == 'finance' %}
+            <div class="space-y-6" data-tour="step-10-finance-tab">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="text-xs text-slate-500">جمع درخواست وجه (صورت‌وضعیت)</div>
+                        <div class="text-lg font-black text-slate-900 mt-1 tabular-nums">{{ total_invoiced|rial }} ریال</div>
+                    </div>
+                    <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                        <div class="text-xs text-emerald-700">جمع دریافتی از شهرداری</div>
+                        <div class="text-lg font-black text-emerald-800 mt-1 tabular-nums">{{ total_received|rial }} ریال</div>
+                    </div>
+                    <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-200">
+                        <div class="text-xs text-indigo-700">جمع پرداختی به مهندسان</div>
+                        <div class="text-lg font-black text-indigo-800 mt-1 tabular-nums">{{ total_paid_to_eng|rial }} ریال</div>
+                    </div>
+                </div>
+
+                <!-- 3 Forms Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <!-- Invoice Form -->
+                    <div class="border border-slate-200 rounded-2xl p-4">
+                        <h3 class="text-xs font-extrabold text-slate-900 mb-3">۱. ثبت درخواست وجه از کارفرما</h3>
+                        <form method="post" class="space-y-2.5">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="add_invoice">
+                            <input type="text" name="invoice_number" required placeholder="شماره صورت‌وضعیت (مثلاً INV-1405-10)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <input type="text" name="invoice_date" required placeholder="تاریخ شمسی (1405/03/20)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <input type="number" name="requested_amount" min="1" required placeholder="مبلغ درخواستی (ریال)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <input type="number" name="deductions" min="0" value="0" placeholder="کسورات (ریال)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <input type="text" name="description" placeholder="توضیحات" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <button type="submit" class="w-full py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">ثبت درخواست وجه</button>
+                        </form>
+                    </div>
+
+                    <!-- Receipt Form -->
+                    <div class="border border-slate-200 rounded-2xl p-4">
+                        <h3 class="text-xs font-extrabold text-slate-900 mb-3">۲. ثبت دریافتی از کارفرما</h3>
+                        <form method="post" class="space-y-2.5">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="add_receipt">
+                            <select name="invoice_id" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                                <option value="">بدون اتصال به صورت‌وضعیت خاص</option>
+                                {% for inv in invoices %}
+                                <option value="{{ inv.id }}">{{ inv.invoice_number }} ({{ inv.requested_amount|rial }})</option>
+                                {% endfor %}
+                            </select>
+                            <input type="text" name="receipt_date" required placeholder="تاریخ دریافت (1405/03/25)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <input type="number" name="received_amount" min="1" required placeholder="مبلغ دریافتی (ریال)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <input type="text" name="reference_number" placeholder="شماره سند بانکی" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <input type="number" name="deductions" min="0" value="0" placeholder="کسورات" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">ثبت دریافتی</button>
+                        </form>
+                    </div>
+
+                    <!-- Engineer Payment Form -->
+                    <div class="border border-slate-200 rounded-2xl p-4">
+                        <h3 class="text-xs font-extrabold text-slate-900 mb-3">۳. ثبت پرداختی به مهندس</h3>
+                        <form method="post" class="space-y-2.5">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="add_engineer_payment">
+                            <select name="engineer_contract_id" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                                {% for ec in engineer_contracts %}
+                                <option value="{{ ec.id }}">{{ ec.engineer.full_name }} ({{ ec.contract_number }})</option>
+                                {% endfor %}
+                            </select>
+                            <input type="text" name="payment_date" required placeholder="تاریخ پرداخت (1405/03/28)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <input type="number" name="paid_amount" min="1" required placeholder="مبلغ پرداختی (ریال)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <input type="text" name="reference_number" placeholder="شماره فیش / حواله" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <input type="number" name="deductions" min="0" value="0" placeholder="کسورات" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                            <button type="submit" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">ثبت پرداخت به مهندس</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Lists -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+                    <div class="border border-slate-200 rounded-xl overflow-hidden">
+                        <div class="bg-slate-50 px-4 py-2.5 font-bold border-b border-slate-200">درخواست‌های وجه و دریافتی‌های شهرداری</div>
+                        <div class="p-3 space-y-2">
+                            {% for inv in invoices %}
+                            <div class="p-2.5 rounded-lg bg-blue-50/50 border border-blue-100 flex justify-between">
+                                <span>درخواست {{ inv.invoice_number }} ({{ inv.invoice_date|to_jalali }})</span>
+                                <span class="font-bold tabular-nums">{{ inv.requested_amount|rial }} ریال</span>
+                            </div>
+                            {% endfor %}
+                            {% for rec in receipts %}
+                            <div class="p-2.5 rounded-lg bg-emerald-50/50 border border-emerald-100 flex justify-between">
+                                <span>دریافتی {{ rec.reference_number|default:"—" }} ({{ rec.receipt_date|to_jalali }})</span>
+                                <span class="font-bold text-emerald-700 tabular-nums">{{ rec.received_amount|rial }} ریال</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="border border-slate-200 rounded-xl overflow-hidden">
+                        <div class="bg-slate-50 px-4 py-2.5 font-bold border-b border-slate-200">پرداختی‌ها به مهندسان پروژه</div>
+                        <div class="p-3 space-y-2">
+                            {% for pay in eng_payments %}
+                            <div class="p-2.5 rounded-lg bg-indigo-50/50 border border-indigo-100 flex justify-between">
+                                <span>{{ pay.engineer_contract.engineer.full_name }} ({{ pay.payment_date|to_jalali }})</span>
+                                <span class="font-bold text-indigo-700 tabular-nums">{{ pay.paid_amount|rial }} ریال</span>
+                            </div>
+                            {% empty %}
+                            <div class="text-slate-400 text-center py-3">پرداختی ثبت نشده است.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 6: Activities Log -->
+            {% elif active_tab == 'activities' %}
+            <div class="space-y-6" data-tour="step-9-activity-log">
+                <form method="post" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_activity">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">حوزه فعالیت</label>
+                        <select name="category" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                            <option value="TECHNICAL">فنی</option>
+                            <option value="FINANCIAL">مالی</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">شرح پیگیری / فعالیت *</label>
+                        <input type="text" name="description" required placeholder="شرح جلسه، تماس یا پیگیری انجام‌شده..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                            <input type="checkbox" name="needs_followup" class="rounded border-slate-300">
+                            <span>نیاز به پیگیری</span>
+                        </label>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">ثبت</button>
+                    </div>
+                </form>
+
+                <div class="space-y-2.5">
+                    {% for act in activities %}
+                    <div class="p-4 rounded-xl border border-slate-200 flex items-start justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold {% if act.category == 'TECHNICAL' %}bg-blue-100 text-blue-800{% else %}bg-emerald-100 text-emerald-800{% endif %}">
+                                    {{ act.get_category_display }}
+                                </span>
+                                {% if act.needs_followup %}
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800">نیازمند پیگیری بعدی</span>
+                                {% endif %}
+                                <span class="text-[11px] text-slate-400">{{ act.created_at|to_jalali_dt }}</span>
+                            </div>
+                            <p class="text-xs text-slate-800 mt-1.5">{{ act.description }}</p>
+                        </div>
+                        <span class="text-[11px] text-slate-500 shrink-0">{{ act.created_by.get_full_name_or_username }}</span>
+                    </div>
+                    {% empty %}
+                    <div class="p-6 text-center text-xs text-slate-400">فعالیتی ثبت نشده است.</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- TAB 7: Change History -->
+            {% elif active_tab == 'history' %}
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-xs text-right">
+                    <thead class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600">
+                        <tr>
+                            <th class="px-3 py-2.5">زمان تغییر</th>
+                            <th class="px-3 py-2.5">موجودیت</th>
+                            <th class="px-3 py-2.5">نوع عملیات</th>
+                            <th class="px-3 py-2.5">کاربر</th>
+                            <th class="px-3 py-2.5">خلاصه وضعیت</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for h in history_entries %}
+                        <tr>
+                            <td class="px-3 py-2.5 tabular-nums">{{ h.date|to_jalali_dt }}</td>
+                            <td class="px-3 py-2.5 font-bold">{{ h.model }}</td>
+                            <td class="px-3 py-2.5">{{ h.type }}</td>
+                            <td class="px-3 py-2.5">{{ h.user.get_full_name_or_username|default:"سیستم" }}</td>
+                            <td class="px-3 py-2.5 text-slate-600">{{ h.summary }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="px-3 py-4 text-center text-slate-400">تاریخچه‌ای ثبت نشده است.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

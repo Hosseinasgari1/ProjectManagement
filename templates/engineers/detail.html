@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% load persian_tags %}
+
+{% block title %}پرونده مهندس — {{ engineer.full_name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Profile Header -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+            {% if engineer.photo %}
+            <img src="{{ engineer.photo.url }}" alt="{{ engineer.full_name }}" class="w-16 h-16 rounded-2xl object-cover border border-slate-200">
+            {% else %}
+            <div class="w-16 h-16 rounded-2xl bg-blue-100 text-blue-700 font-black flex items-center justify-center text-2xl">
+                {{ engineer.first_name|slice:":1" }}
+            </div>
+            {% endif %}
+            <div>
+                <h1 class="text-xl font-extrabold text-slate-900">{{ engineer.full_name }}</h1>
+                <div class="text-xs text-slate-500 mt-1">
+                    تخصص اصلی: <strong class="text-blue-700">{{ engineer.primary_specialty.name }}</strong>
+                    | کد ملی: <span class="tabular-nums">{{ engineer.national_code }}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5 mt-2">
+                    {% for sp in engineer.extra_specialties.all %}
+                    <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold">{{ sp.name }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="/reports/engineer-statement/?engineer={{ engineer.id }}"
+               class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">
+                صورتحساب جامع مهندس
+            </a>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="flex border-b border-slate-200 bg-slate-50 px-3 gap-1">
+            <a href="?tab=profile" class="px-4 py-3 text-xs font-bold border-b-2 {% if active_tab == 'profile' %}border-blue-700 text-blue-700 bg-white{% else %}border-transparent text-slate-600{% endif %}">
+                اطلاعات هویتی و بانکی
+            </a>
+            <a href="?tab=history" class="px-4 py-3 text-xs font-bold border-b-2 {% if active_tab == 'history' %}border-blue-700 text-blue-700 bg-white{% else %}border-transparent text-slate-600{% endif %}">
+                سوابق همکاری خودکار ({{ contracts|length }})
+            </a>
+            <a href="?tab=docs" class="px-4 py-3 text-xs font-bold border-b-2 {% if active_tab == 'docs' %}border-blue-700 text-blue-700 bg-white{% else %}border-transparent text-slate-600{% endif %}">
+                مدارک پیوست ({{ documents|length }})
+            </a>
+        </div>
+
+        <div class="p-6">
+            {% if active_tab == 'profile' %}
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-xs text-slate-500">تلفن همراه</div>
+                    <div class="font-bold mt-0.5">{{ engineer.mobile|default:"—" }}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-xs text-slate-500">تلفن ثابت</div>
+                    <div class="font-bold mt-0.5">{{ engineer.phone|default:"—" }}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-xs text-slate-500">ایمیل</div>
+                    <div class="font-bold mt-0.5">{{ engineer.email|default:"—" }}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-xs text-slate-500">شماره حساب</div>
+                    <div class="font-bold mt-0.5 tabular-nums">{{ engineer.bank_account_number|default:"—" }}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 sm:col-span-2">
+                    <div class="text-xs text-slate-500">شماره شبا</div>
+                    <div class="font-bold mt-0.5 tabular-nums">{{ engineer.sheba_number|default:"—" }}</div>
+                </div>
+            </div>
+
+            {% elif active_tab == 'history' %}
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-xs text-right">
+                    <thead class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600">
+                        <tr>
+                            <th class="px-3 py-2.5">شماره قرارداد</th>
+                            <th class="px-3 py-2.5">پروژه / کارفرما</th>
+                            <th class="px-3 py-2.5">موضوع فعالیت</th>
+                            <th class="px-3 py-2.5">مبلغ قرارداد</th>
+                            <th class="px-3 py-2.5">پیشرفت تاییدشده</th>
+                            <th class="px-3 py-2.5">کارکرد قابل پرداخت</th>
+                            <th class="px-3 py-2.5">پرداخت‌شده</th>
+                            <th class="px-3 py-2.5">مانده</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for c in contracts %}
+                        <tr>
+                            <td class="px-3 py-2.5 font-bold">{{ c.contract_number }}</td>
+                            <td class="px-3 py-2.5">
+                                <a href="/agreements/{{ c.agreement.id }}/" class="text-blue-700 font-bold hover:underline">{{ c.agreement.title }}</a>
+                                <div class="text-[11px] text-slate-400">{{ c.agreement.employer.name }}</div>
+                            </td>
+                            <td class="px-3 py-2.5">{{ c.title }}</td>
+                            <td class="px-3 py-2.5 tabular-nums font-bold">{{ c.contract_amount|rial }}</td>
+                            <td class="px-3 py-2.5 tabular-nums font-bold text-blue-700">{{ c.approved_progress }}%</td>
+                            <td class="px-3 py-2.5 tabular-nums">{{ c.earned_amount|rial }}</td>
+                            <td class="px-3 py-2.5 tabular-nums text-emerald-700">{{ c.paid_total|rial }}</td>
+                            <td class="px-3 py-2.5 tabular-nums font-bold text-rose-700">{{ c.remaining|rial }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="8" class="px-3 py-6 text-center text-slate-400">هنوز قرارداد همکاری برای این مهندس ثبت نشده است.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% elif active_tab == 'docs' %}
+            <div class="space-y-4">
+                <form method="post" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 items-end">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_document">
+                    <input type="text" name="title" required placeholder="عنوان مدرک" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                    <input type="file" name="file" required class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white">
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold">افزودن مدرک</button>
+                </form>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {% for doc in documents %}
+                    <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-bold">{{ doc.title }}</div>
+                            <div class="text-[11px] text-slate-400">{{ doc.uploaded_at|to_jalali }}</div>
+                        </div>
+                        <a href="{{ doc.file.url }}" target="_blank" class="px-3 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">دانلود</a>
+                    </div>
+                    {% empty %}
+                    <div class="col-span-2 text-center text-xs text-slate-400 py-4">مدرکی پیوست نشده است.</div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
