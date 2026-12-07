@@ -18,6 +18,8 @@ class FiscalYearMiddleware:
         '/fiscal-year/select/',
         '/fiscal-year/manage/',
         '/accounts/switch-role/',
+        '/accounts/roles/',
+        '/accounts/users/',
         '/accounts/logout/',
         '/accounts/login/',
         '/demo/reset/',

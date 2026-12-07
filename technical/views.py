@@ -5,7 +5,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from accounts.models import User
+from accounts.permissions import permission_denied_response
 from activities.models import Notification
 from agreements.models import Agreement
 from technical.models import TechnicalReport
@@ -13,6 +13,9 @@ from technical.models import TechnicalReport
 
 @login_required
 def technical_report_review(request, pk):
+    if not request.user.has_any_perm_code('technical_report.view', 'technical_report.approve'):
+        return permission_denied_response(request, 'technical_report.view')
+
     report = get_object_or_404(
         TechnicalReport.objects.select_related(
             'agreement',
@@ -26,9 +29,8 @@ def technical_report_review(request, pk):
     current_approved_progress = report.agreement.get_approved_progress()
 
     if request.method == 'POST':
-        if request.user.role not in (User.Role.ATELIER_MANAGER, User.Role.ADMIN):
-            messages.error(request, 'فقط مدیر آتلیه یا ادمین مجاز به تایید یا رد گزارش پیشرفت هستند.')
-            return redirect(f'/technical/reports/{report.id}/review/')
+        if not request.user.has_perm_code('technical_report.approve'):
+            return permission_denied_response(request, 'technical_report.approve')
 
         if report.fiscal_year.is_closed:
             messages.error(request, 'این سال مالی بسته شده و فقط قابل مشاهده است.')

@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}{% if role_obj %}ویرایش نقش: {{ role_obj.name }}{% else %}تعریف نقش جدید{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900">
+                {% if role_obj %}ویرایش نقش و ماتریس دسترسی‌ها: {{ role_obj.name }}{% else %}تعریف نقش کاربری جدید{% endif %}
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">
+                برای هر ماژول می‌توانید به صورت مجزا مجوزهای مشاهده، ایجاد، ویرایش، حذف و عملیات ویژه را مشخص کنید.
+            </p>
+        </div>
+        <a href="/accounts/roles/" class="text-xs font-bold text-slate-600 hover:text-slate-900">&rarr; بازگشت به فهرست نقش‌ها</a>
+    </div>
+
+    <form method="post" id="role-form" class="space-y-6">
+        {% csrf_token %}
+
+        <!-- Role Basic Info -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <h2 class="text-sm font-extrabold text-blue-800 border-b border-slate-100 pb-2">مشخصات نقش</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">عنوان نقش (فارسی) *</label>
+                    <input type="text" name="name" required value="{{ role_obj.name|default:'' }}"
+                           placeholder="مثلاً ناظر ارشد پروژه"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">کد سیستمی نقش (انگلیسی - اختیاری)</label>
+                    <input type="text" name="code" value="{{ role_obj.code|default:'' }}"
+                           {% if role_obj and role_obj.is_system %}readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 text-slate-500 px-3 py-2 text-sm font-mono"{% else %}placeholder="مثلاً PROJECT_SUPERVISOR" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"{% endif %}>
+                </div>
+                <div class="flex items-end">
+                    <label class="w-full flex items-center gap-2.5 p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 cursor-pointer">
+                        <input type="checkbox" name="is_full_access" id="is-full-access-chk"
+                               {% if role_obj and role_obj.is_full_access %}checked{% endif %}
+                               onchange="toggleFullAccessMode()"
+                               class="rounded border-emerald-400 text-emerald-600">
+                        <span class="text-xs font-bold text-emerald-900">دسترسی کامل به تمام سامانه (سوپرادمین)</span>
+                    </label>
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">توضیحات</label>
+                    <input type="text" name="description" value="{{ role_obj.description|default:'' }}"
+                           placeholder="توضیح مختصر درباره وظایف و حدود اختیارات این نقش"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+            </div>
+        </div>
+
+        <!-- Permissions Matrix -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-extrabold text-slate-900">ماتریس سطوح دسترسی (CRUD و عملیات)</h2>
+                    <p class="text-[11px] text-slate-500 mt-0.5">
+                        تیک هر عملیات را بزنید تا به این نقش مجوز داده شود؛ بدون تیک، کاربر امکان اجرا و مشاهده دکمه‌های آن عملیات را نخواهد داشت.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button type="button" onclick="selectAllPerms(true)"
+                            class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold">
+                        انتخاب همه
+                    </button>
+                    <button type="button" onclick="selectAllPerms(false)"
+                            class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                        لغو همه
+                    </button>
+                    <button type="button" onclick="selectReadOnlyPerms()"
+                            class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">
+                        فقط مشاهده (Read-Only)
+                    </button>
+                    <select id="copy-role-select" onchange="copyFromRole(this.value)"
+                            class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                        <option value="">کپی دسترسی از نقش دیگر...</option>
+                        {% for r in all_roles %}
+                        <option value="{{ r.id }}">{{ r.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div id="full-access-banner" class="hidden px-6 py-3 bg-emerald-50 border-b border-emerald-200 text-xs font-bold text-emerald-800">
+                حالت «دسترسی کامل (سوپرادمین)» فعال است؛ این نقش به تمام بخش‌ها، CRUDها و عملیات‌های فعلی و آینده سامانه دسترسی کامل خواهد داشت.
+            </div>
+
+            <div id="permissions-matrix-container" class="divide-y divide-slate-100">
+                {% for mod in permission_modules %}
+                <div class="p-5 hover:bg-slate-50/50 transition module-row" data-module="{{ mod.module }}">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-[240px]">
+                            <button type="button" onclick="toggleModulePerms('{{ mod.module }}')"
+                                    class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 text-[11px] font-bold transition"
+                                    title="انتخاب / لغو همه مجوزهای این بخش">
+                                کل بخش
+                            </button>
+                            <div class="text-sm font-extrabold text-slate-900">{{ mod.label }}</div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2 flex-1">
+                            {% for code, action, action_label, perm_name in mod.perms %}
+                            <label title="{{ perm_name }}"
+                                   class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition select-none
+                                          {% if action == 'delete' %}border-rose-200 bg-rose-50/40 text-rose-900 hover:bg-rose-50
+                                          {% elif action == 'create' %}border-emerald-200 bg-emerald-50/40 text-emerald-900 hover:bg-emerald-50
+                                          {% elif action == 'update' %}border-amber-200 bg-amber-50/40 text-amber-900 hover:bg-amber-50
+                                          {% elif action == 'view' %}border-blue-200 bg-blue-50/40 text-blue-900 hover:bg-blue-50
+                                          {% else %}border-indigo-200 bg-indigo-50/40 text-indigo-900 hover:bg-indigo-50{% endif %}">
+                                <input type="checkbox" name="permissions" value="{{ code }}"
+                                       data-module="{{ mod.module }}"
+                                       {% if code in selected_codes %}checked{% endif %}
+                                       class="perm-checkbox rounded border-slate-300 text-blue-600">
+                                <span>{{ action_label }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-3">
+            <a href="/accounts/roles/" class="px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-sm font-bold">انصراف</a>
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-bold shadow-md">
+                {% if role_obj %}ذخیره تغییرات نقش{% else %}ثبت و ایجاد نقش{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    const ROLE_PERMS_MAP = {{ role_perms_json|safe }};
+    const READ_ONLY_CODES = new Set({{ read_only_codes_json|safe }});
+
+    function toggleFullAccessMode() {
+        const isFull = document.getElementById('is-full-access-chk').checked;
+        const banner = document.getElementById('full-access-banner');
+        const container = document.getElementById('permissions-matrix-container');
+        if (isFull) {
+            banner.classList.remove('hidden');
+            container.classList.add('opacity-50', 'pointer-events-none');
+            document.querySelectorAll('.perm-checkbox').forEach(cb => { cb.checked = true; });
+        } else {
+            banner.classList.add('hidden');
+            container.classList.remove('opacity-50', 'pointer-events-none');
+        }
+    }
+
+    function selectAllPerms(state) {
+        document.getElementById('is-full-access-chk').checked = false;
+        toggleFullAccessMode();
+        document.querySelectorAll('.perm-checkbox').forEach(cb => { cb.checked = state; });
+    }
+
+    function selectReadOnlyPerms() {
+        document.getElementById('is-full-access-chk').checked = false;
+        toggleFullAccessMode();
+        document.querySelectorAll('.perm-checkbox').forEach(cb => {
+            cb.checked = READ_ONLY_CODES.has(cb.value);
+        });
+    }
+
+    function toggleModulePerms(moduleKey) {
+        document.getElementById('is-full-access-chk').checked = false;
+        toggleFullAccessMode();
+        const boxes = Array.from(document.querySelectorAll(`.perm-checkbox[data-module="${moduleKey}"]`));
+        const allChecked = boxes.every(b => b.checked);
+        boxes.forEach(b => { b.checked = !allChecked; });
+    }
+
+    function copyFromRole(roleId) {
+        if (!roleId || !ROLE_PERMS_MAP[roleId]) return;
+        const spec = ROLE_PERMS_MAP[roleId];
+        document.getElementById('is-full-access-chk').checked = !!spec.is_full_access;
+        const codeSet = new Set(spec.codes || []);
+        document.querySelectorAll('.perm-checkbox').forEach(cb => {
+            cb.checked = spec.is_full_access ? true : codeSet.has(cb.value);
+        });
+        toggleFullAccessMode();
+    }
+
+    document.addEventListener('DOMContentLoaded', toggleFullAccessMode);
+</script>
+{% endblock %}

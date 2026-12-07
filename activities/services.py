@@ -1,6 +1,6 @@
 from datetime import timedelta
 from django.utils import timezone
-from accounts.models import User
+from accounts.permissions import get_users_with_perm
 from agreements.models import Agreement
 from activities.models import Notification
 from core.utils import to_jalali_str
@@ -8,12 +8,12 @@ from core.utils import to_jalali_str
 
 def check_expiring_agreements(days_ahead=2):
     """
-    Create unique notifications for FINANCIAL and ADMIN users for all IN_PROGRESS
-    agreements whose effective_end_date is within `days_ahead` days (including today..+2 days).
+    Create unique notifications for users having 'notification.check_expiring' permission
+    for all IN_PROGRESS agreements whose effective_end_date is within `days_ahead` days.
     """
     today = timezone.localdate()
     target_limit = today + timedelta(days=days_ahead)
-    recipients = list(User.objects.filter(role__in=[User.Role.FINANCIAL, User.Role.ADMIN], is_active=True))
+    recipients = list(get_users_with_perm('notification.check_expiring'))
     if not recipients:
         return 0
 

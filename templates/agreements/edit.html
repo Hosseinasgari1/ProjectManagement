@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% load persian_tags %}
+
+{% block title %}ویرایش توافقنامه {{ agreement.file_code }}{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900">ویرایش توافقنامه: {{ agreement.title }}</h1>
+            <p class="text-xs text-slate-500 mt-1">کد پرونده: <code>{{ agreement.file_code }}</code> | سال مالی ثبت: {{ agreement.fiscal_year.year }}</p>
+        </div>
+        <a href="/agreements/{{ agreement.id }}/" class="text-xs font-bold text-slate-600 hover:text-slate-900">&rarr; بازگشت به پرونده</a>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="space-y-6">
+        {% csrf_token %}
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-sm font-extrabold text-blue-800 border-b border-slate-100 pb-2 mb-4">بخش ۱: مشخصات اصلی توافقنامه</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">نام توافقنامه / طرح *</label>
+                    <input type="text" name="title" required value="{{ agreement.title }}"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">شماره توافقنامه *</label>
+                    <input type="text" name="agreement_number" required value="{{ agreement.agreement_number }}"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">تاریخ توافقنامه (شمسی) *</label>
+                    <input type="text" name="agreement_date" required value="{{ agreement.agreement_date|to_jalali }}"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">نام کارفرما / شهرداری *</label>
+                    <select name="employer" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        {% for emp in employers %}
+                        <option value="{{ emp.id }}" {% if emp.id == agreement.employer_id %}selected{% endif %}>{{ emp.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">شهرستان *</label>
+                    <select name="county" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        {% for c in counties %}
+                        <option value="{{ c.id }}" {% if c.id == agreement.county_id %}selected{% endif %}>{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">موضوع توافقنامه *</label>
+                    <input type="text" name="subject" required value="{{ agreement.subject }}"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">وضعیت</label>
+                    <select name="status" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        <option value="IN_PROGRESS" {% if agreement.status == 'IN_PROGRESS' %}selected{% endif %}>در حال اجرا</option>
+                        <option value="COMPLETED" {% if agreement.status == 'COMPLETED' %}selected{% endif %}>تکمیل‌شده</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-sm font-extrabold text-blue-800 border-b border-slate-100 pb-2 mb-4">بخش ۲: مبلغ و زمان‌بندی</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">مبلغ کل اولیه (ریال) *</label>
+                    <input type="number" name="initial_amount" min="1" required value="{{ agreement.initial_amount }}"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">مدت توافقنامه *</label>
+                    <input type="number" name="duration" min="1" required value="{{ agreement.duration }}"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">واحد مدت *</label>
+                    <select name="duration_unit" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        <option value="MONTH" {% if agreement.duration_unit == 'MONTH' %}selected{% endif %}>ماه</option>
+                        <option value="DAY" {% if agreement.duration_unit == 'DAY' %}selected{% endif %}>روز</option>
+                        <option value="YEAR" {% if agreement.duration_unit == 'YEAR' %}selected{% endif %}>سال</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">تاریخ شروع (شمسی) *</label>
+                    <input type="text" name="start_date" required value="{{ agreement.start_date|to_jalali }}"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">تاریخ پایان (شمسی) *</label>
+                    <input type="text" name="end_date" required value="{{ agreement.end_date|to_jalali }}"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-sm font-extrabold text-blue-800 border-b border-slate-100 pb-2 mb-4">بخش ۳: دبیرخانه، بیمه و فایل اسکن</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">شماره ثبت دبیرخانه *</label>
+                    <input type="text" name="secretariat_reg_number" required value="{{ agreement.secretariat_reg_number }}"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">تاریخ تحویل به دبیرخانه (شمسی) *</label>
+                    <input type="text" name="secretariat_delivery_date" required value="{{ agreement.secretariat_delivery_date|to_jalali }}"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">مسئولیت بیمه *</label>
+                    <select name="insurance_responsibility" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        <option value="EMPLOYER" {% if agreement.insurance_responsibility == 'EMPLOYER' %}selected{% endif %}>کارفرما</option>
+                        <option value="CONSULTANT" {% if agreement.insurance_responsibility == 'CONSULTANT' %}selected{% endif %}>مشاور</option>
+                    </select>
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">جایگزینی فایل اسکن (اختیاری)</label>
+                    <input type="file" name="main_file" accept=".pdf,image/*"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50">
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">توضیحات تکمیلی</label>
+                    <textarea name="description" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">{{ agreement.description }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-3">
+            <a href="/agreements/{{ agreement.id }}/" class="px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-sm font-bold">انصراف</a>
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-bold shadow-md">
+                ذخیره تغییرات توافقنامه
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

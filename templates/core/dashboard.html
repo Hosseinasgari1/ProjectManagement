@@ -14,12 +14,16 @@
             </p>
         </div>
         <div class="flex items-center gap-2">
+            {% if 'agreement.create' in user_perms %}
             <a href="/agreements/create/" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm transition">
                 + ثبت توافقنامه جدید
             </a>
+            {% endif %}
+            {% if 'engineer.create' in user_perms %}
             <a href="/engineers/create/" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition">
                 + ثبت مهندس
             </a>
+            {% endif %}
         </div>
     </div>
 

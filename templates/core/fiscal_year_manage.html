@@ -44,8 +44,8 @@
                                 توسط {{ fy.closed_by.get_full_name_or_username }} در {{ fy.closed_at|to_jalali_dt }}
                             {% else %}—{% endif %}
                         </td>
-                        <td class="px-4 py-3 flex items-center gap-2">
-                            {% if request.user.role == 'ADMIN' %}
+                        <td class="px-4 py-3 flex items-center gap-2 flex-wrap">
+                            {% if 'fiscal_year.close_reopen' in user_perms %}
                                 {% if fy.is_closed %}
                                 <form method="post">
                                     {% csrf_token %}
@@ -65,8 +65,19 @@
                                     </button>
                                 </form>
                                 {% endif %}
-                            {% else %}
-                                <span class="text-xs text-slate-400">فقط ادمین</span>
+                            {% endif %}
+                            {% if 'fiscal_year.delete' in user_perms %}
+                                <form method="post" onsubmit="return confirm('آیا از حذف سال مالی {{ fy.year }} مطمئن هستید؟');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="fiscal_year_id" value="{{ fy.id }}">
+                                    <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">
+                                        حذف
+                                    </button>
+                                </form>
+                            {% endif %}
+                            {% if 'fiscal_year.close_reopen' not in user_perms and 'fiscal_year.delete' not in user_perms %}
+                                <span class="text-xs text-slate-400">فقط مشاهده</span>
                             {% endif %}
                         </td>
                     </tr>
@@ -76,7 +87,7 @@
         </div>
     </div>
 
-    {% if request.user.role == 'ADMIN' %}
+    {% if 'fiscal_year.create' in user_perms %}
     <!-- Create New Fiscal Year -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
         <h2 class="text-base font-bold text-slate-900 mb-4">ایجاد سال مالی جدید</h2>

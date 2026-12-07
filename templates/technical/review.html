@@ -83,7 +83,7 @@
         {% endif %}
 
         {% if report.approval_status == 'PENDING' %}
-            {% if request.user.role == 'ATELIER_MANAGER' or request.user.role == 'ADMIN' %}
+            {% if 'technical_report.approve' in user_perms %}
             <form method="post" class="border-t border-slate-200 pt-5 space-y-4">
                 {% csrf_token %}
                 <div>

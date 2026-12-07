@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import render
 
+from accounts.permissions import permission_denied_response, require_perm
 from agreements.models import Agreement
 from core.models import Employer, FiscalYear
 from engineers.models import Engineer
@@ -35,6 +36,7 @@ def _excel_response(filename: str, sheet_title: str, headers: list, data_rows: l
 
 
 @login_required
+@require_perm('report.employer_statement')
 def employer_statement_view(request):
     employers = Employer.objects.select_related('county').all()
     employer_id = request.GET.get('employer')
@@ -47,6 +49,8 @@ def employer_statement_view(request):
     report = compute_employer_statement(selected_employer) if selected_employer else None
 
     if request.GET.get('export') == 'excel' and report:
+        if not request.user.has_perm_code('report.export'):
+            return permission_denied_response(request, 'report.export')
         headers = ['نام طرح', 'مبلغ کل موثر (ریال)', 'پیشرفت تاییدشده (%)', 'مبلغ متناسب با پیشرفت', 'مبلغ درخواست‌شده', 'مبلغ دریافتی', 'کسورات دریافتی', 'مانده مطالبات']
         excel_rows = []
         for r in report['rows']:
@@ -83,6 +87,7 @@ def employer_statement_view(request):
 
 
 @login_required
+@require_perm('report.engineer_statement')
 def engineer_statement_view(request):
     engineers = Engineer.objects.select_related('primary_specialty').all()
     engineer_id = request.GET.get('engineer')
@@ -103,6 +108,8 @@ def engineer_statement_view(request):
     )
 
     if request.GET.get('export') == 'excel' and report:
+        if not request.user.has_perm_code('report.export'):
+            return permission_denied_response(request, 'report.export')
         headers = ['شماره قرارداد', 'نام طرح', 'موضوع فعالیت', 'مبلغ قرارداد (ریال)', 'پیشرفت (%)', 'مبلغ قابل پرداخت', 'مبلغ پرداخت‌شده', 'کسورات', 'مانده مطالبات']
         excel_rows = []
         for r in report['rows']:
@@ -136,6 +143,7 @@ def engineer_statement_view(request):
 
 
 @login_required
+@require_perm('report.revenue_balance')
 def revenue_balance_view(request):
     fiscal_years = FiscalYear.objects.all().order_by('-year')
     fy_id = request.GET.get('fiscal_year')
@@ -143,6 +151,8 @@ def revenue_balance_view(request):
     report = compute_revenue_balance(selected_fy) if selected_fy else None
 
     if request.GET.get('export') == 'excel' and report:
+        if not request.user.has_perm_code('report.export'):
+            return permission_denied_response(request, 'report.export')
         headers = [
             'نام کارفرما',
             'نام طرح',
@@ -179,6 +189,7 @@ def revenue_balance_view(request):
 
 
 @login_required
+@require_perm('report.cost_balance')
 def cost_balance_view(request):
     fiscal_years = FiscalYear.objects.all().order_by('-year')
     fy_id = request.GET.get('fiscal_year')
@@ -190,6 +201,8 @@ def cost_balance_view(request):
     report = compute_cost_balance(selected_fy, basis=basis) if selected_fy else None
 
     if request.GET.get('export') == 'excel' and report:
+        if not request.user.has_perm_code('report.export'):
+            return permission_denied_response(request, 'report.export')
         headers = [
             'نام کارفرما',
             'نام طرح',

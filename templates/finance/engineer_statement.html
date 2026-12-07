@@ -17,8 +17,10 @@
         </div>
         {% if selected_engineer %}
         <div class="flex items-center gap-2">
+            {% if 'report.export' in user_perms %}
             <a href="?{{ request.GET.urlencode }}&export=excel"
                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">خروجی Excel</a>
+            {% endif %}
             <button type="button" onclick="window.print()"
                     class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">چاپ / PDF</button>
         </div>

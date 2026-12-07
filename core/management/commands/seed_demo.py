@@ -8,7 +8,8 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import Role, User
+from accounts.permissions import sync_permissions_and_default_roles
 from activities.models import ActivityLog, Notification
 from activities.services import check_expiring_agreements
 from agreements.models import Agreement, AgreementAddendum, ProjectDocument
@@ -64,8 +65,10 @@ def seed_demo_data():
         FiscalYear.objects.all().delete()
         SystemSetting.objects.all().delete()
 
-        # 1. System settings
+        # 1. System settings & RBAC roles/permissions
         SystemSetting.objects.create(pk=1, vat_rate=Decimal('10.00'))
+        sync_permissions_and_default_roles(reset_default_role_perms=True)
+        role_map = {r.code: r for r in Role.objects.all()}
 
         # 2. Users (5 predefined roles)
         users_spec = [
@@ -86,7 +89,10 @@ def seed_demo_data():
             u.is_active = True
             u.set_password('123456')
             u.save()
+            if role in role_map:
+                u.roles.set([role_map[role]])
             u.allowed_fiscal_years.clear()
+            u.clear_perm_cache()
             user_map[username] = u
 
         # 3. Fiscal years: 1404 & 1405 (both open)

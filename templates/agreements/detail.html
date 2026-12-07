@@ -6,7 +6,7 @@
 {% block content %}
 <div class="space-y-6">
     <!-- Top Summary Card -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
                 <div class="flex items-center gap-2 flex-wrap">
@@ -40,6 +40,24 @@
                 </div>
             </div>
         </div>
+
+        {% if 'agreement.update' in user_perms or 'agreement.delete' in user_perms %}
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+            {% if 'agreement.update' in user_perms %}
+            <a href="/agreements/{{ agreement.id }}/edit/" class="px-3.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">
+                ویرایش توافقنامه
+            </a>
+            {% endif %}
+            {% if 'agreement.delete' in user_perms %}
+            <form method="post" action="/agreements/{{ agreement.id }}/delete/" onsubmit="return confirm('آیا از حذف توافقنامه «{{ agreement.title }}» مطمئن هستید؟');">
+                {% csrf_token %}
+                <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">
+                    حذف توافقنامه
+                </button>
+            </form>
+            {% endif %}
+        </div>
+        {% endif %}
     </div>
 
     <!-- 7 Tabs Navigation -->
@@ -48,24 +66,36 @@
             <a href="?tab=info" class="px-4 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition {% if active_tab == 'info' %}border-blue-700 text-blue-700 bg-white{% else %}border-transparent text-slate-600 hover:text-slate-900{% endif %}">
                 ۱. مشخصات و الحاقیه
             </a>
+            {% if 'project_doc.view' in user_perms or 'project_doc.create' in user_perms %}
             <a href="?tab=docs" class="px-4 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition {% if active_tab == 'docs' %}border-blue-700 text-blue-700 bg-white{% else %}border-transparent text-slate-600 hover:text-slate-900{% endif %}">
                 ۲. آرشیو مستندات ({{ documents|length }})
             </a>
+            {% endif %}
+            {% if 'engineer_contract.view' in user_perms or 'engineer_contract.create' in user_perms %}
             <a href="?tab=engineers" class="px-4 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition {% if active_tab == 'engineers' %}border-blue-700 text-blue-700 bg-white{% else %}border-transparent text-slate-600 hover:text-slate-900{% endif %}">
                 ۳. قرارداد مهندسان ({{ engineer_contracts|length }})
             </a>
+            {% endif %}
+            {% if 'technical_report.view' in user_perms or 'technical_report.create' in user_perms or 'technical_report.approve' in user_perms %}
             <a href="?tab=technical" class="px-4 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition {% if active_tab == 'technical' %}border-blue-700 text-blue-700 bg-white{% else %}border-transparent text-slate-600 hover:text-slate-900{% endif %}">
                 ۴. فنی و پیشرفت ({{ technical_reports|length }})
             </a>
+            {% endif %}
+            {% if 'invoice.view' in user_perms or 'invoice.create' in user_perms or 'receipt.view' in user_perms or 'receipt.create' in user_perms or 'engineer_payment.view' in user_perms or 'engineer_payment.create' in user_perms %}
             <a href="?tab=finance" class="px-4 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition {% if active_tab == 'finance' %}border-blue-700 text-blue-700 bg-white{% else %}border-transparent text-slate-600 hover:text-slate-900{% endif %}">
                 ۵. امور مالی
             </a>
+            {% endif %}
+            {% if 'activity.view' in user_perms or 'activity.create' in user_perms %}
             <a href="?tab=activities" class="px-4 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition {% if active_tab == 'activities' %}border-blue-700 text-blue-700 bg-white{% else %}border-transparent text-slate-600 hover:text-slate-900{% endif %}">
                 ۶. دفتر فعالیت‌ها ({{ activities|length }})
             </a>
+            {% endif %}
+            {% if 'history.view' in user_perms %}
             <a href="?tab=history" class="px-4 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition {% if active_tab == 'history' %}border-blue-700 text-blue-700 bg-white{% else %}border-transparent text-slate-600 hover:text-slate-900{% endif %}">
                 ۷. تاریخچه تغییرات
             </a>
+            {% endif %}
         </div>
 
         <div class="p-6">
@@ -89,6 +119,7 @@
                     </div>
                 </div>
 
+                {% if 'addendum.create' in user_perms %}
                 <!-- Addendum Form -->
                 <div class="border border-slate-200 rounded-2xl p-5" data-tour="step-6-addendum-form">
                     <h3 class="text-sm font-extrabold text-slate-900 mb-3">ثبت الحاقیه / اصلاحیه جدید (با حفظ نسخه قبلی)</h3>
@@ -127,7 +158,9 @@
                         </button>
                     </form>
                 </div>
+                {% endif %}
 
+                {% if 'addendum.view' in user_perms %}
                 <!-- Addendums List -->
                 <div>
                     <h3 class="text-sm font-extrabold text-slate-900 mb-2">سوابق الحاقیه‌ها</h3>
@@ -142,11 +175,14 @@
                                     <th class="px-3 py-2.5">پایان قبلی</th>
                                     <th class="px-3 py-2.5">پایان جدید</th>
                                     <th class="px-3 py-2.5">فایل</th>
+                                    {% if 'addendum.update' in user_perms or 'addendum.delete' in user_perms %}
+                                    <th class="px-3 py-2.5">عملیات</th>
+                                    {% endif %}
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
                                 {% for ad in addendums %}
-                                <tr>
+                                <tr x-data="{ editing: false }">
                                     <td class="px-3 py-2.5 font-bold">{{ ad.addendum_number }}</td>
                                     <td class="px-3 py-2.5 tabular-nums">{{ ad.addendum_date|to_jalali }}</td>
                                     <td class="px-3 py-2.5 tabular-nums text-slate-500">{{ ad.previous_amount|rial }}</td>
@@ -154,19 +190,54 @@
                                     <td class="px-3 py-2.5 tabular-nums text-slate-500">{{ ad.previous_end_date|to_jalali }}</td>
                                     <td class="px-3 py-2.5 tabular-nums font-bold">{{ ad.new_end_date|to_jalali }}</td>
                                     <td class="px-3 py-2.5"><a href="{{ ad.file.url }}" target="_blank" class="text-blue-600 hover:underline">دانلود</a></td>
+                                    {% if 'addendum.update' in user_perms or 'addendum.delete' in user_perms %}
+                                    <td class="px-3 py-2.5">
+                                        <div class="flex items-center gap-1.5">
+                                            {% if 'addendum.update' in user_perms %}
+                                            <button type="button" @click="editing = !editing" class="px-2 py-1 rounded bg-amber-50 text-amber-800 font-bold">ویرایش</button>
+                                            {% endif %}
+                                            {% if 'addendum.delete' in user_perms %}
+                                            <form method="post" onsubmit="return confirm('حذف الحاقیه {{ ad.addendum_number }}؟');">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="delete_addendum">
+                                                <input type="hidden" name="addendum_id" value="{{ ad.id }}">
+                                                <button type="submit" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-bold">حذف</button>
+                                            </form>
+                                            {% endif %}
+                                        </div>
+                                        {% if 'addendum.update' in user_perms %}
+                                        <form x-show="editing" x-cloak method="post" enctype="multipart/form-data" class="mt-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 grid grid-cols-2 gap-2">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="edit_addendum">
+                                            <input type="hidden" name="addendum_id" value="{{ ad.id }}">
+                                            <input type="text" name="addendum_number" value="{{ ad.addendum_number }}" required class="rounded border px-2 py-1">
+                                            <input type="text" name="addendum_date" value="{{ ad.addendum_date|to_jalali }}" required class="rounded border px-2 py-1">
+                                            <input type="number" name="new_total_amount" value="{{ ad.new_total_amount }}" min="1" required class="rounded border px-2 py-1">
+                                            <input type="number" name="new_duration" value="{{ ad.new_duration }}" min="1" required class="rounded border px-2 py-1">
+                                            <input type="text" name="new_end_date" value="{{ ad.new_end_date|to_jalali }}" required class="rounded border px-2 py-1">
+                                            <input type="file" name="file" class="rounded border px-2 py-1 bg-white">
+                                            <input type="text" name="description" value="{{ ad.description }}" placeholder="توضیحات" class="col-span-2 rounded border px-2 py-1">
+                                            <button type="submit" class="px-2 py-1 rounded bg-blue-700 text-white font-bold">ذخیره</button>
+                                            <button type="button" @click="editing = false" class="px-2 py-1 rounded bg-slate-200 text-slate-700">بستن</button>
+                                        </form>
+                                        {% endif %}
+                                    </td>
+                                    {% endif %}
                                 </tr>
                                 {% empty %}
-                                <tr><td colspan="7" class="px-3 py-4 text-center text-slate-400">الحاقیه‌ای ثبت نشده است.</td></tr>
+                                <tr><td colspan="8" class="px-3 py-4 text-center text-slate-400">الحاقیه‌ای ثبت نشده است.</td></tr>
                                 {% endfor %}
                             </tbody>
                         </table>
                     </div>
                 </div>
+                {% endif %}
             </div>
 
             <!-- TAB 2: Documents Archive -->
             {% elif active_tab == 'docs' %}
             <div class="space-y-6">
+                {% if 'project_doc.create' in user_perms %}
                 <form method="post" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 items-end">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="add_document">
@@ -189,7 +260,9 @@
                     </div>
                     <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">بارگذاری سند</button>
                 </form>
+                {% endif %}
 
+                {% if 'project_doc.view' in user_perms %}
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {% for doc in documents %}
                     <div class="p-4 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
@@ -198,17 +271,29 @@
                             <div class="text-xs font-bold text-slate-900 mt-1">{{ doc.title }}</div>
                             <div class="text-[11px] text-slate-400 mt-0.5">{{ doc.uploaded_by.get_full_name_or_username }} | {{ doc.created_at|to_jalali }}</div>
                         </div>
-                        <a href="{{ doc.file.url }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold shrink-0">دانلود</a>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <a href="{{ doc.file.url }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">دانلود</a>
+                            {% if 'project_doc.delete' in user_perms %}
+                            <form method="post" onsubmit="return confirm('حذف سند «{{ doc.title }}»؟');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_document">
+                                <input type="hidden" name="doc_id" value="{{ doc.id }}">
+                                <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">حذف</button>
+                            </form>
+                            {% endif %}
+                        </div>
                     </div>
                     {% empty %}
                     <div class="col-span-3 p-6 text-center text-xs text-slate-400">هنوز سندی در آرشیو بارگذاری نشده است.</div>
                     {% endfor %}
                 </div>
+                {% endif %}
             </div>
 
             <!-- TAB 3: Engineer Contracts -->
             {% elif active_tab == 'engineers' %}
             <div class="space-y-6" data-tour="step-5-engineer-contract">
+                {% if 'engineer_contract.create' in user_perms %}
                 <div class="border border-slate-200 rounded-2xl p-5">
                     <h3 class="text-sm font-extrabold text-slate-900 mb-3">ثبت قرارداد جدید مهندس روی این پروژه</h3>
                     <form method="post" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
@@ -260,7 +345,9 @@
                         </div>
                     </form>
                 </div>
+                {% endif %}
 
+                {% if 'engineer_contract.view' in user_perms %}
                 <div class="overflow-x-auto border border-slate-200 rounded-xl">
                     <table class="w-full text-xs text-right">
                         <thead class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600">
@@ -272,11 +359,14 @@
                                 <th class="px-3 py-2.5">مبلغ قرارداد</th>
                                 <th class="px-3 py-2.5">پیشرفت مستقل</th>
                                 <th class="px-3 py-2.5">پرونده مهندس</th>
+                                {% if 'engineer_contract.update' in user_perms or 'engineer_contract.delete' in user_perms %}
+                                <th class="px-3 py-2.5">عملیات</th>
+                                {% endif %}
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             {% for ec in engineer_contracts %}
-                            <tr>
+                            <tr x-data="{ editing: false }">
                                 <td class="px-3 py-2.5 font-bold">{{ ec.engineer.full_name }}</td>
                                 <td class="px-3 py-2.5">{{ ec.engineer.primary_specialty.name }}</td>
                                 <td class="px-3 py-2.5">{{ ec.contract_number }}</td>
@@ -286,18 +376,61 @@
                                 <td class="px-3 py-2.5">
                                     <a href="/engineers/{{ ec.engineer.id }}/?tab=history" class="text-blue-600 hover:underline font-semibold">مشاهده سوابق همکاری</a>
                                 </td>
+                                {% if 'engineer_contract.update' in user_perms or 'engineer_contract.delete' in user_perms %}
+                                <td class="px-3 py-2.5">
+                                    <div class="flex items-center gap-1.5">
+                                        {% if 'engineer_contract.update' in user_perms %}
+                                        <button type="button" @click="editing = !editing" class="px-2 py-1 rounded bg-amber-50 text-amber-800 font-bold">ویرایش</button>
+                                        {% endif %}
+                                        {% if 'engineer_contract.delete' in user_perms %}
+                                        <form method="post" onsubmit="return confirm('حذف قرارداد {{ ec.contract_number }}؟');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete_engineer_contract">
+                                            <input type="hidden" name="contract_id" value="{{ ec.id }}">
+                                            <button type="submit" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-bold">حذف</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                    {% if 'engineer_contract.update' in user_perms %}
+                                    <form x-show="editing" x-cloak method="post" class="mt-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 grid grid-cols-2 gap-2">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="edit_engineer_contract">
+                                        <input type="hidden" name="contract_id" value="{{ ec.id }}">
+                                        <input type="text" name="contract_number" value="{{ ec.contract_number }}" required class="rounded border px-2 py-1">
+                                        <input type="text" name="title" value="{{ ec.title }}" required class="rounded border px-2 py-1">
+                                        <input type="number" name="contract_amount" value="{{ ec.contract_amount }}" min="1" required class="rounded border px-2 py-1">
+                                        <input type="text" name="contract_date" value="{{ ec.contract_date|to_jalali }}" required class="rounded border px-2 py-1">
+                                        <input type="text" name="start_date" value="{{ ec.start_date|to_jalali }}" required class="rounded border px-2 py-1">
+                                        <input type="text" name="end_date" value="{{ ec.end_date|to_jalali }}" required class="rounded border px-2 py-1">
+                                        <select name="status" class="rounded border px-2 py-1">
+                                            <option value="ACTIVE" {% if ec.status == 'ACTIVE' %}selected{% endif %}>فعال</option>
+                                            <option value="FINISHED" {% if ec.status == 'FINISHED' %}selected{% endif %}>خاتمه‌یافته</option>
+                                            <option value="TERMINATED" {% if ec.status == 'TERMINATED' %}selected{% endif %}>فسخ‌شده</option>
+                                        </select>
+                                        <select name="insurance_responsibility" class="rounded border px-2 py-1">
+                                            <option value="CONSULTANT" {% if ec.insurance_responsibility == 'CONSULTANT' %}selected{% endif %}>مشاور</option>
+                                            <option value="EMPLOYER" {% if ec.insurance_responsibility == 'EMPLOYER' %}selected{% endif %}>کارفرما</option>
+                                        </select>
+                                        <button type="submit" class="px-2 py-1 rounded bg-blue-700 text-white font-bold">ذخیره</button>
+                                        <button type="button" @click="editing = false" class="px-2 py-1 rounded bg-slate-200 text-slate-700">بستن</button>
+                                    </form>
+                                    {% endif %}
+                                </td>
+                                {% endif %}
                             </tr>
                             {% empty %}
-                            <tr><td colspan="7" class="px-3 py-4 text-center text-slate-400">هنوز قراردادی با مهندسان برای این پروژه ثبت نشده است.</td></tr>
+                            <tr><td colspan="8" class="px-3 py-4 text-center text-slate-400">هنوز قراردادی با مهندسان برای این پروژه ثبت نشده است.</td></tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
+                {% endif %}
             </div>
 
             <!-- TAB 4: Technical Reports & Progress -->
             {% elif active_tab == 'technical' %}
             <div class="space-y-6" data-tour="step-7-tech-report" x-data="{ hasProgress: true }">
+                {% if 'technical_report.create' in user_perms %}
                 <div class="border border-slate-200 rounded-2xl p-5">
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="text-sm font-extrabold text-slate-900">ثبت گزارش فنی جدید</h3>
@@ -376,41 +509,74 @@
                         </div>
                     </form>
                 </div>
+                {% endif %}
 
+                {% if 'technical_report.view' in user_perms or 'technical_report.approve' in user_perms %}
                 <!-- Reports Table -->
                 <div class="space-y-3">
                     <h3 class="text-sm font-extrabold text-slate-900">فهرست گزارش‌های فنی ثبت‌شده</h3>
                     {% for tr in technical_reports %}
-                    <div class="border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="text-sm font-bold text-slate-900">{{ tr.title }}</span>
-                                {% if tr.approval_status == 'APPROVED' %}
-                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">تاییدشده</span>
-                                {% elif tr.approval_status == 'PENDING' %}
-                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">منتظر تایید مدیر آتلیه</span>
-                                {% elif tr.approval_status == 'REJECTED' %}
-                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">تاییدنشده</span>
-                                {% else %}
-                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">گزارش عادی</span>
-                                {% endif %}
+                    <div x-data="{ editing: false }" class="border border-slate-200 rounded-xl p-4 space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-sm font-bold text-slate-900">{{ tr.title }}</span>
+                                    {% if tr.approval_status == 'APPROVED' %}
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">تاییدشده</span>
+                                    {% elif tr.approval_status == 'PENDING' %}
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">منتظر تایید مدیر آتلیه</span>
+                                    {% elif tr.approval_status == 'REJECTED' %}
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">تاییدنشده</span>
+                                    {% else %}
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">گزارش عادی</span>
+                                    {% endif %}
+                                    {% if tr.has_progress %}
+                                    <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-700">پیشرفت طرح: {{ tr.project_progress_total }}%</span>
+                                    {% endif %}
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1">{{ tr.description }}</p>
+                                <div class="text-[11px] text-slate-400 mt-1">تاریخ: {{ tr.report_date|to_jalali }} | ثبت‌کننده: {{ tr.created_by.get_full_name_or_username }}</div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0 flex-wrap">
                                 {% if tr.has_progress %}
-                                <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-700">پیشرفت طرح: {{ tr.project_progress_total }}%</span>
+                                <a href="/technical/reports/{{ tr.id }}/review/" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">
+                                    بررسی / تایید
+                                </a>
+                                {% endif %}
+                                {% if 'technical_report.update' in user_perms %}
+                                <button type="button" @click="editing = !editing" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">ویرایش</button>
+                                {% endif %}
+                                {% if 'technical_report.delete' in user_perms %}
+                                <form method="post" onsubmit="return confirm('حذف گزارش «{{ tr.title }}»؟');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_technical_report">
+                                    <input type="hidden" name="report_id" value="{{ tr.id }}">
+                                    <button type="submit" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">حذف</button>
+                                </form>
                                 {% endif %}
                             </div>
-                            <p class="text-xs text-slate-500 mt-1">{{ tr.description }}</p>
-                            <div class="text-[11px] text-slate-400 mt-1">تاریخ: {{ tr.report_date|to_jalali }} | ثبت‌کننده: {{ tr.created_by.get_full_name_or_username }}</div>
                         </div>
-                        {% if tr.has_progress %}
-                        <a href="/technical/reports/{{ tr.id }}/review/" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold shrink-0">
-                            بررسی / تایید مدیر آتلیه
-                        </a>
+                        {% if 'technical_report.update' in user_perms %}
+                        <form x-show="editing" x-cloak method="post" enctype="multipart/form-data" class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="edit_technical_report">
+                            <input type="hidden" name="report_id" value="{{ tr.id }}">
+                            <input type="text" name="title" value="{{ tr.title }}" required class="rounded-lg border px-2.5 py-1.5">
+                            <input type="text" name="report_date" value="{{ tr.report_date|to_jalali }}" required class="rounded-lg border px-2.5 py-1.5">
+                            <input type="file" name="attachment" class="rounded-lg border px-2.5 py-1 bg-slate-50">
+                            <textarea name="description" rows="2" required class="sm:col-span-3 rounded-lg border px-2.5 py-1.5">{{ tr.description }}</textarea>
+                            <div class="sm:col-span-3 flex gap-2 justify-end">
+                                <button type="button" @click="editing = false" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-600">انصراف</button>
+                                <button type="submit" class="px-3 py-1 rounded-lg bg-blue-700 text-white font-bold">ذخیره تغییرات</button>
+                            </div>
+                        </form>
                         {% endif %}
                     </div>
                     {% empty %}
                     <div class="p-6 text-center text-xs text-slate-400">گزارش فنی ثبت نشده است.</div>
                     {% endfor %}
                 </div>
+                {% endif %}
             </div>
 
             <!-- TAB 5: Finance -->
@@ -433,6 +599,7 @@
 
                 <!-- 3 Forms Grid -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    {% if 'invoice.create' in user_perms %}
                     <!-- Invoice Form -->
                     <div class="border border-slate-200 rounded-2xl p-4">
                         <h3 class="text-xs font-extrabold text-slate-900 mb-3">۱. ثبت درخواست وجه از کارفرما</h3>
@@ -447,7 +614,9 @@
                             <button type="submit" class="w-full py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">ثبت درخواست وجه</button>
                         </form>
                     </div>
+                    {% endif %}
 
+                    {% if 'receipt.create' in user_perms %}
                     <!-- Receipt Form -->
                     <div class="border border-slate-200 rounded-2xl p-4">
                         <h3 class="text-xs font-extrabold text-slate-900 mb-3">۲. ثبت دریافتی از کارفرما</h3>
@@ -467,7 +636,9 @@
                             <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">ثبت دریافتی</button>
                         </form>
                     </div>
+                    {% endif %}
 
+                    {% if 'engineer_payment.create' in user_perms %}
                     <!-- Engineer Payment Form -->
                     <div class="border border-slate-200 rounded-2xl p-4">
                         <h3 class="text-xs font-extrabold text-slate-900 mb-3">۳. ثبت پرداختی به مهندس</h3>
@@ -486,46 +657,142 @@
                             <button type="submit" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">ثبت پرداخت به مهندس</button>
                         </form>
                     </div>
+                    {% endif %}
                 </div>
 
                 <!-- Lists -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+                    {% if 'invoice.view' in user_perms or 'receipt.view' in user_perms %}
                     <div class="border border-slate-200 rounded-xl overflow-hidden">
                         <div class="bg-slate-50 px-4 py-2.5 font-bold border-b border-slate-200">درخواست‌های وجه و دریافتی‌های شهرداری</div>
                         <div class="p-3 space-y-2">
+                            {% if 'invoice.view' in user_perms %}
                             {% for inv in invoices %}
-                            <div class="p-2.5 rounded-lg bg-blue-50/50 border border-blue-100 flex justify-between">
-                                <span>درخواست {{ inv.invoice_number }} ({{ inv.invoice_date|to_jalali }})</span>
-                                <span class="font-bold tabular-nums">{{ inv.requested_amount|rial }} ریال</span>
+                            <div x-data="{ editing: false }" class="p-2.5 rounded-lg bg-blue-50/50 border border-blue-100 space-y-2">
+                                <div class="flex justify-between items-center gap-2">
+                                    <span>درخواست {{ inv.invoice_number }} ({{ inv.invoice_date|to_jalali }})</span>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-bold tabular-nums">{{ inv.requested_amount|rial }} ریال</span>
+                                        {% if 'invoice.update' in user_perms %}
+                                        <button type="button" @click="editing = !editing" class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-bold">ویرایش</button>
+                                        {% endif %}
+                                        {% if 'invoice.delete' in user_perms %}
+                                        <form method="post" onsubmit="return confirm('حذف درخواست {{ inv.invoice_number }}؟');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete_invoice">
+                                            <input type="hidden" name="invoice_id" value="{{ inv.id }}">
+                                            <button type="submit" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-bold">حذف</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% if 'invoice.update' in user_perms %}
+                                <form x-show="editing" x-cloak method="post" class="grid grid-cols-2 gap-1.5 pt-2 border-t border-blue-100">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="edit_invoice">
+                                    <input type="hidden" name="invoice_id" value="{{ inv.id }}">
+                                    <input type="text" name="invoice_number" value="{{ inv.invoice_number }}" required class="rounded border px-2 py-1 bg-white">
+                                    <input type="text" name="invoice_date" value="{{ inv.invoice_date|to_jalali }}" required class="rounded border px-2 py-1 bg-white">
+                                    <input type="number" name="requested_amount" value="{{ inv.requested_amount }}" min="1" required class="rounded border px-2 py-1 bg-white">
+                                    <input type="number" name="deductions" value="{{ inv.deductions }}" min="0" class="rounded border px-2 py-1 bg-white">
+                                    <button type="submit" class="px-2 py-1 rounded bg-blue-700 text-white font-bold">ذخیره</button>
+                                    <button type="button" @click="editing = false" class="px-2 py-1 rounded bg-slate-200 text-slate-700">بستن</button>
+                                </form>
+                                {% endif %}
                             </div>
                             {% endfor %}
+                            {% endif %}
+
+                            {% if 'receipt.view' in user_perms %}
                             {% for rec in receipts %}
-                            <div class="p-2.5 rounded-lg bg-emerald-50/50 border border-emerald-100 flex justify-between">
-                                <span>دریافتی {{ rec.reference_number|default:"—" }} ({{ rec.receipt_date|to_jalali }})</span>
-                                <span class="font-bold text-emerald-700 tabular-nums">{{ rec.received_amount|rial }} ریال</span>
+                            <div x-data="{ editing: false }" class="p-2.5 rounded-lg bg-emerald-50/50 border border-emerald-100 space-y-2">
+                                <div class="flex justify-between items-center gap-2">
+                                    <span>دریافتی {{ rec.reference_number|default:"—" }} ({{ rec.receipt_date|to_jalali }})</span>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-bold text-emerald-700 tabular-nums">{{ rec.received_amount|rial }} ریال</span>
+                                        {% if 'receipt.update' in user_perms %}
+                                        <button type="button" @click="editing = !editing" class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-bold">ویرایش</button>
+                                        {% endif %}
+                                        {% if 'receipt.delete' in user_perms %}
+                                        <form method="post" onsubmit="return confirm('حذف این دریافتی؟');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete_receipt">
+                                            <input type="hidden" name="receipt_id" value="{{ rec.id }}">
+                                            <button type="submit" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-bold">حذف</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% if 'receipt.update' in user_perms %}
+                                <form x-show="editing" x-cloak method="post" class="grid grid-cols-2 gap-1.5 pt-2 border-t border-emerald-100">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="edit_receipt">
+                                    <input type="hidden" name="receipt_id" value="{{ rec.id }}">
+                                    <input type="text" name="receipt_date" value="{{ rec.receipt_date|to_jalali }}" required class="rounded border px-2 py-1 bg-white">
+                                    <input type="number" name="received_amount" value="{{ rec.received_amount }}" min="1" required class="rounded border px-2 py-1 bg-white">
+                                    <input type="text" name="reference_number" value="{{ rec.reference_number }}" placeholder="مرجع" class="rounded border px-2 py-1 bg-white">
+                                    <input type="number" name="deductions" value="{{ rec.deductions }}" min="0" class="rounded border px-2 py-1 bg-white">
+                                    <button type="submit" class="px-2 py-1 rounded bg-emerald-700 text-white font-bold">ذخیره</button>
+                                    <button type="button" @click="editing = false" class="px-2 py-1 rounded bg-slate-200 text-slate-700">بستن</button>
+                                </form>
+                                {% endif %}
                             </div>
                             {% endfor %}
+                            {% endif %}
                         </div>
                     </div>
+                    {% endif %}
+
+                    {% if 'engineer_payment.view' in user_perms %}
                     <div class="border border-slate-200 rounded-xl overflow-hidden">
                         <div class="bg-slate-50 px-4 py-2.5 font-bold border-b border-slate-200">پرداختی‌ها به مهندسان پروژه</div>
                         <div class="p-3 space-y-2">
                             {% for pay in eng_payments %}
-                            <div class="p-2.5 rounded-lg bg-indigo-50/50 border border-indigo-100 flex justify-between">
-                                <span>{{ pay.engineer_contract.engineer.full_name }} ({{ pay.payment_date|to_jalali }})</span>
-                                <span class="font-bold text-indigo-700 tabular-nums">{{ pay.paid_amount|rial }} ریال</span>
+                            <div x-data="{ editing: false }" class="p-2.5 rounded-lg bg-indigo-50/50 border border-indigo-100 space-y-2">
+                                <div class="flex justify-between items-center gap-2">
+                                    <span>{{ pay.engineer_contract.engineer.full_name }} ({{ pay.payment_date|to_jalali }})</span>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-bold text-indigo-700 tabular-nums">{{ pay.paid_amount|rial }} ریال</span>
+                                        {% if 'engineer_payment.update' in user_perms %}
+                                        <button type="button" @click="editing = !editing" class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-bold">ویرایش</button>
+                                        {% endif %}
+                                        {% if 'engineer_payment.delete' in user_perms %}
+                                        <form method="post" onsubmit="return confirm('حذف این پرداختی؟');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete_engineer_payment">
+                                            <input type="hidden" name="payment_id" value="{{ pay.id }}">
+                                            <button type="submit" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-bold">حذف</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% if 'engineer_payment.update' in user_perms %}
+                                <form x-show="editing" x-cloak method="post" class="grid grid-cols-2 gap-1.5 pt-2 border-t border-indigo-100">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="edit_engineer_payment">
+                                    <input type="hidden" name="payment_id" value="{{ pay.id }}">
+                                    <input type="text" name="payment_date" value="{{ pay.payment_date|to_jalali }}" required class="rounded border px-2 py-1 bg-white">
+                                    <input type="number" name="paid_amount" value="{{ pay.paid_amount }}" min="1" required class="rounded border px-2 py-1 bg-white">
+                                    <input type="text" name="reference_number" value="{{ pay.reference_number }}" placeholder="مرجع" class="rounded border px-2 py-1 bg-white">
+                                    <input type="number" name="deductions" value="{{ pay.deductions }}" min="0" class="rounded border px-2 py-1 bg-white">
+                                    <button type="submit" class="px-2 py-1 rounded bg-indigo-700 text-white font-bold">ذخیره</button>
+                                    <button type="button" @click="editing = false" class="px-2 py-1 rounded bg-slate-200 text-slate-700">بستن</button>
+                                </form>
+                                {% endif %}
                             </div>
                             {% empty %}
                             <div class="text-slate-400 text-center py-3">پرداختی ثبت نشده است.</div>
                             {% endfor %}
                         </div>
                     </div>
+                    {% endif %}
                 </div>
             </div>
 
             <!-- TAB 6: Activities Log -->
             {% elif active_tab == 'activities' %}
             <div class="space-y-6" data-tour="step-9-activity-log">
+                {% if 'activity.create' in user_perms %}
                 <form method="post" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="add_activity">
@@ -548,32 +815,69 @@
                         <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">ثبت</button>
                     </div>
                 </form>
+                {% endif %}
 
+                {% if 'activity.view' in user_perms %}
                 <div class="space-y-2.5">
                     {% for act in activities %}
-                    <div class="p-4 rounded-xl border border-slate-200 flex items-start justify-between gap-3">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="px-2 py-0.5 rounded text-[11px] font-bold {% if act.category == 'TECHNICAL' %}bg-blue-100 text-blue-800{% else %}bg-emerald-100 text-emerald-800{% endif %}">
-                                    {{ act.get_category_display }}
-                                </span>
-                                {% if act.needs_followup %}
-                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800">نیازمند پیگیری بعدی</span>
-                                {% endif %}
-                                <span class="text-[11px] text-slate-400">{{ act.created_at|to_jalali_dt }}</span>
+                    <div x-data="{ editing: false }" class="p-4 rounded-xl border border-slate-200 space-y-2">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold {% if act.category == 'TECHNICAL' %}bg-blue-100 text-blue-800{% else %}bg-emerald-100 text-emerald-800{% endif %}">
+                                        {{ act.get_category_display }}
+                                    </span>
+                                    {% if act.needs_followup %}
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800">نیازمند پیگیری بعدی</span>
+                                    {% endif %}
+                                    <span class="text-[11px] text-slate-400">{{ act.created_at|to_jalali_dt }}</span>
+                                </div>
+                                <p class="text-xs text-slate-800 mt-1.5">{{ act.description }}</p>
                             </div>
-                            <p class="text-xs text-slate-800 mt-1.5">{{ act.description }}</p>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="text-[11px] text-slate-500">{{ act.created_by.get_full_name_or_username }}</span>
+                                {% if 'activity.update' in user_perms %}
+                                <button type="button" @click="editing = !editing" class="px-2 py-1 rounded bg-amber-50 text-amber-800 text-xs font-bold">ویرایش</button>
+                                {% endif %}
+                                {% if 'activity.delete' in user_perms %}
+                                <form method="post" onsubmit="return confirm('حذف این فعالیت؟');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_activity">
+                                    <input type="hidden" name="activity_id" value="{{ act.id }}">
+                                    <button type="submit" class="px-2 py-1 rounded bg-rose-50 text-rose-700 text-xs font-bold">حذف</button>
+                                </form>
+                                {% endif %}
+                            </div>
                         </div>
-                        <span class="text-[11px] text-slate-500 shrink-0">{{ act.created_by.get_full_name_or_username }}</span>
+                        {% if 'activity.update' in user_perms %}
+                        <form x-show="editing" x-cloak method="post" class="pt-2 border-t border-slate-100 grid grid-cols-1 md:grid-cols-4 gap-2 text-xs items-center">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="edit_activity">
+                            <input type="hidden" name="activity_id" value="{{ act.id }}">
+                            <select name="category" class="rounded-lg border px-2 py-1.5 bg-white">
+                                <option value="TECHNICAL" {% if act.category == 'TECHNICAL' %}selected{% endif %}>فنی</option>
+                                <option value="FINANCIAL" {% if act.category == 'FINANCIAL' %}selected{% endif %}>مالی</option>
+                            </select>
+                            <input type="text" name="description" value="{{ act.description }}" required class="md:col-span-2 rounded-lg border px-2.5 py-1.5 bg-white">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="inline-flex items-center gap-1">
+                                    <input type="checkbox" name="needs_followup" {% if act.needs_followup %}checked{% endif %}>
+                                    <span>پیگیری</span>
+                                </label>
+                                <button type="submit" class="px-2.5 py-1 rounded bg-blue-700 text-white font-bold">ذخیره</button>
+                            </div>
+                        </form>
+                        {% endif %}
                     </div>
                     {% empty %}
                     <div class="p-6 text-center text-xs text-slate-400">فعالیتی ثبت نشده است.</div>
                     {% endfor %}
                 </div>
+                {% endif %}
             </div>
 
             <!-- TAB 7: Change History -->
-            {% elif active_tab == 'history' %}
+            {% elif active_tab == 'history' and 'history.view' in user_perms %}
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
                 <table class="w-full text-xs text-right">
                     <thead class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600">

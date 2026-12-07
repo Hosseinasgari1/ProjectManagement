@@ -3,12 +3,15 @@ from io import BytesIO
 import openpyxl
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q, Sum
+from django.db.models.deletion import ProtectedError
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
-from accounts.models import User
+from accounts.permissions import get_users_with_perm, permission_denied_response, require_perm
 from activities.models import ActivityLog, Notification
 from agreements.models import Agreement, AgreementAddendum, ProjectDocument
 from core.models import County, Employer, FiscalYear
@@ -19,6 +22,7 @@ from technical.models import ReportEngineerProgress, TechnicalReport
 
 
 @login_required
+@require_perm('agreement.view')
 def agreement_list(request):
     qs = Agreement.objects.select_related('employer', 'county', 'fiscal_year').prefetch_related('addendums')
 
@@ -50,6 +54,8 @@ def agreement_list(request):
         ag.approved_progress = ag.get_approved_progress()
 
     if request.GET.get('export') == 'excel':
+        if not request.user.has_perm_code('agreement.export'):
+            return permission_denied_response(request, 'agreement.export')
         wb = openpyxl.Workbook()
         ws = wb.active
         ws.title = 'توافقنامه‌ها'
@@ -95,6 +101,7 @@ def agreement_list(request):
 
 
 @login_required
+@require_perm('agreement.create')
 def agreement_create(request):
     employers = Employer.objects.select_related('county').filter(is_active=True)
     counties = County.objects.all()
@@ -162,6 +169,123 @@ def agreement_create(request):
 
 
 @login_required
+@require_perm('agreement.update')
+def agreement_edit(request, pk):
+    agreement = get_object_or_404(Agreement.objects.select_related('employer', 'county', 'fiscal_year'), pk=pk)
+    employers = Employer.objects.select_related('county').all()
+    counties = County.objects.all()
+
+    if request.method == 'POST':
+        try:
+            title = request.POST.get('title', '').strip()
+            agreement_number = request.POST.get('agreement_number', '').strip()
+            agreement_date = parse_date_input(request.POST.get('agreement_date'))
+            employer = get_object_or_404(Employer, pk=request.POST.get('employer'))
+            county = get_object_or_404(County, pk=request.POST.get('county'))
+            subject = request.POST.get('subject', '').strip()
+            initial_amount = int(normalize_digits(request.POST.get('initial_amount', '0')).replace(',', ''))
+            duration = int(normalize_digits(request.POST.get('duration', '0')))
+            duration_unit = request.POST.get('duration_unit', Agreement.DurationUnit.MONTH)
+            start_date = parse_date_input(request.POST.get('start_date'))
+            end_date = parse_date_input(request.POST.get('end_date'))
+            secretariat_reg_number = request.POST.get('secretariat_reg_number', '').strip()
+            secretariat_delivery_date = parse_date_input(request.POST.get('secretariat_delivery_date'))
+            insurance_responsibility = request.POST.get('insurance_responsibility', Agreement.InsuranceResponsibility.EMPLOYER)
+            status = request.POST.get('status', agreement.status)
+            main_file = request.FILES.get('main_file')
+            description = request.POST.get('description', '').strip()
+
+            if not all([title, agreement_number, agreement_date, subject, start_date, end_date, secretariat_reg_number, secretariat_delivery_date]):
+                raise ValueError('لطفاً تمام فیلدهای اجباری را تکمیل کنید.')
+            if initial_amount <= 0:
+                raise ValueError('مبلغ کل اولیه باید بزرگتر از صفر باشد.')
+            if duration <= 0:
+                raise ValueError('مدت توافقنامه باید عدد مثبت باشد.')
+            if end_date < start_date:
+                raise ValueError('تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.')
+
+            agreement.title = title
+            agreement.agreement_number = agreement_number
+            agreement.agreement_date = agreement_date
+            agreement.employer = employer
+            agreement.county = county
+            agreement.subject = subject
+            agreement.initial_amount = initial_amount
+            agreement.duration = duration
+            agreement.duration_unit = duration_unit
+            agreement.start_date = start_date
+            agreement.end_date = end_date
+            agreement.secretariat_reg_number = secretariat_reg_number
+            agreement.secretariat_delivery_date = secretariat_delivery_date
+            agreement.insurance_responsibility = insurance_responsibility
+            if status in (Agreement.Status.IN_PROGRESS, Agreement.Status.COMPLETED):
+                agreement.status = status
+            if main_file:
+                agreement.main_file = main_file
+            agreement.description = description
+            agreement.save()
+            messages.success(request, f'توافقنامه «{agreement.title}» ویرایش شد.')
+            return redirect(f'/agreements/{agreement.id}/')
+        except ValidationError as exc:
+            messages.error(request, exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc))
+        except IntegrityError:
+            messages.error(request, 'این شماره توافقنامه برای کارفرمای انتخاب‌شده قبلاً ثبت شده است.')
+        except Exception as exc:
+            messages.error(request, f'خطا در ویرایش توافقنامه: {exc}')
+
+    return render(request, 'agreements/edit.html', {
+        'agreement': agreement,
+        'employers': employers,
+        'counties': counties,
+    })
+
+
+@login_required
+@require_POST
+@require_perm('agreement.delete')
+def agreement_delete(request, pk):
+    agreement = get_object_or_404(Agreement, pk=pk)
+    title = agreement.title
+    try:
+        agreement.delete()
+        messages.success(request, f'توافقنامه «{title}» حذف شد.')
+        return redirect('/agreements/')
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc))
+    except ProtectedError:
+        messages.error(request, f'امکان حذف توافقنامه «{title}» به دلیل داشتن الحاقیه، قرارداد مهندس، گزارش فنی یا اسناد مالی وجود ندارد.')
+    return redirect(f'/agreements/{agreement.id}/')
+
+
+ACTION_PERM_MAP = {
+    'add_addendum': 'addendum.create',
+    'edit_addendum': 'addendum.update',
+    'delete_addendum': 'addendum.delete',
+    'add_document': 'project_doc.create',
+    'delete_document': 'project_doc.delete',
+    'add_engineer_contract': 'engineer_contract.create',
+    'edit_engineer_contract': 'engineer_contract.update',
+    'delete_engineer_contract': 'engineer_contract.delete',
+    'add_technical_report': 'technical_report.create',
+    'edit_technical_report': 'technical_report.update',
+    'delete_technical_report': 'technical_report.delete',
+    'add_invoice': 'invoice.create',
+    'edit_invoice': 'invoice.update',
+    'delete_invoice': 'invoice.delete',
+    'add_receipt': 'receipt.create',
+    'edit_receipt': 'receipt.update',
+    'delete_receipt': 'receipt.delete',
+    'add_engineer_payment': 'engineer_payment.create',
+    'edit_engineer_payment': 'engineer_payment.update',
+    'delete_engineer_payment': 'engineer_payment.delete',
+    'add_activity': 'activity.create',
+    'edit_activity': 'activity.update',
+    'delete_activity': 'activity.delete',
+}
+
+
+@login_required
+@require_perm('agreement.view')
 def agreement_detail(request, pk):
     agreement = get_object_or_404(
         Agreement.objects.select_related('employer', 'county', 'fiscal_year'),
@@ -172,7 +296,11 @@ def agreement_detail(request, pk):
 
     if request.method == 'POST':
         action = request.POST.get('action')
+        required_perm = ACTION_PERM_MAP.get(action)
+        if required_perm and not request.user.has_perm_code(required_perm):
+            return permission_denied_response(request, required_perm)
 
+        # ---- ADDENDUMS ----
         if action == 'add_addendum':
             active_tab = 'info'
             try:
@@ -207,6 +335,42 @@ def agreement_detail(request, pk):
             except Exception as exc:
                 messages.error(request, f'خطا در ثبت الحاقیه: {exc}')
 
+        elif action == 'edit_addendum':
+            active_tab = 'info'
+            try:
+                ad = get_object_or_404(AgreementAddendum, pk=request.POST.get('addendum_id'), agreement=agreement)
+                ad.addendum_number = request.POST.get('addendum_number', '').strip()
+                ad.addendum_date = parse_date_input(request.POST.get('addendum_date'))
+                ad.new_total_amount = int(normalize_digits(request.POST.get('new_total_amount', '0')).replace(',', ''))
+                ad.new_duration = int(normalize_digits(request.POST.get('new_duration', '0')))
+                ad.new_end_date = parse_date_input(request.POST.get('new_end_date'))
+                ad.description = request.POST.get('description', '').strip()
+                if request.FILES.get('file'):
+                    ad.file = request.FILES.get('file')
+                if not ad.addendum_number or not ad.addendum_date or not ad.new_end_date or ad.new_total_amount <= 0 or ad.new_duration <= 0:
+                    raise ValueError('مقادیر الحاقیه معتبر نیستند.')
+                ad.save()
+                messages.success(request, f'الحاقیه شماره {ad.addendum_number} ویرایش شد.')
+                return redirect(f'/agreements/{agreement.id}/?tab=info')
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc))
+            except Exception as exc:
+                messages.error(request, f'خطا در ویرایش الحاقیه: {exc}')
+
+        elif action == 'delete_addendum':
+            active_tab = 'info'
+            try:
+                ad = get_object_or_404(AgreementAddendum, pk=request.POST.get('addendum_id'), agreement=agreement)
+                num = ad.addendum_number
+                ad.delete()
+                messages.success(request, f'الحاقیه شماره {num} حذف شد.')
+                return redirect(f'/agreements/{agreement.id}/?tab=info')
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc))
+            except ProtectedError:
+                messages.error(request, 'امکان حذف این الحاقیه به دلیل وابستگی رکوردها وجود ندارد.')
+
+        # ---- DOCUMENTS ----
         elif action == 'add_document':
             active_tab = 'docs'
             try:
@@ -227,6 +391,15 @@ def agreement_detail(request, pk):
             except Exception as exc:
                 messages.error(request, f'خطا در بارگذاری سند: {exc}')
 
+        elif action == 'delete_document':
+            active_tab = 'docs'
+            doc = get_object_or_404(ProjectDocument, pk=request.POST.get('doc_id'), agreement=agreement)
+            title = doc.title
+            doc.delete()
+            messages.success(request, f'سند «{title}» حذف شد.')
+            return redirect(f'/agreements/{agreement.id}/?tab=docs')
+
+        # ---- ENGINEER CONTRACTS ----
         elif action == 'add_engineer_contract':
             active_tab = 'engineers'
             try:
@@ -263,6 +436,46 @@ def agreement_detail(request, pk):
             except Exception as exc:
                 messages.error(request, f'خطا در ثبت قرارداد مهندس: {exc}')
 
+        elif action == 'edit_engineer_contract':
+            active_tab = 'engineers'
+            try:
+                ec = get_object_or_404(EngineerContract, pk=request.POST.get('contract_id'), agreement=agreement)
+                ec.contract_number = request.POST.get('contract_number', '').strip()
+                ec.title = request.POST.get('title', '').strip()
+                ec.contract_amount = int(normalize_digits(request.POST.get('contract_amount', '0')).replace(',', ''))
+                ec.contract_date = parse_date_input(request.POST.get('contract_date'))
+                ec.start_date = parse_date_input(request.POST.get('start_date'))
+                ec.end_date = parse_date_input(request.POST.get('end_date'))
+                ec.insurance_responsibility = request.POST.get('insurance_responsibility', ec.insurance_responsibility)
+                status = request.POST.get('status', ec.status)
+                if status in (EngineerContract.Status.ACTIVE, EngineerContract.Status.FINISHED, EngineerContract.Status.TERMINATED):
+                    ec.status = status
+                if not all([ec.contract_number, ec.title, ec.contract_date, ec.start_date, ec.end_date]) or ec.contract_amount <= 0:
+                    raise ValueError('فیلدهای قرارداد معتبر نیستند.')
+                if ec.end_date < ec.start_date:
+                    raise ValueError('تاریخ پایان نمی‌تواند قبل از شروع باشد.')
+                ec.save()
+                messages.success(request, f'قرارداد {ec.contract_number} ویرایش شد.')
+                return redirect(f'/agreements/{agreement.id}/?tab=engineers')
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc))
+            except Exception as exc:
+                messages.error(request, f'خطا در ویرایش قرارداد: {exc}')
+
+        elif action == 'delete_engineer_contract':
+            active_tab = 'engineers'
+            try:
+                ec = get_object_or_404(EngineerContract, pk=request.POST.get('contract_id'), agreement=agreement)
+                num = ec.contract_number
+                ec.delete()
+                messages.success(request, f'قرارداد {num} حذف شد.')
+                return redirect(f'/agreements/{agreement.id}/?tab=engineers')
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc))
+            except ProtectedError:
+                messages.error(request, 'امکان حذف این قرارداد به دلیل داشتن گزارش پیشرفت یا پرداختی وجود ندارد.')
+
+        # ---- TECHNICAL REPORTS ----
         elif action == 'add_technical_report':
             active_tab = 'technical'
             try:
@@ -341,9 +554,9 @@ def agreement_detail(request, pk):
                                 progress_total=eng_prog,
                             )
 
-                    # Notify all ATELIER_MANAGER users
-                    managers = User.objects.filter(role=User.Role.ATELIER_MANAGER, is_active=True)
-                    for mgr in managers:
+                    # Notify all users who have technical_report.approve permission
+                    approvers = get_users_with_perm('technical_report.approve')
+                    for mgr in approvers:
                         Notification.objects.create(
                             recipient=mgr,
                             agreement=agreement,
@@ -353,11 +566,47 @@ def agreement_detail(request, pk):
                             message=f'گزارش «{report.title}» با پیشرفت {project_progress}% برای توافقنامه {agreement.file_code} ثبت و ارسال شد.',
                         )
 
-                    messages.success(request, 'گزارش پیشرفت ثبت و جهت تایید به کارتابل مدیر آتلیه ارسال شد.')
+                    messages.success(request, 'گزارش پیشرفت ثبت و جهت تایید به کارتابل تاییدکنندگان ارسال شد.')
                     return redirect(f'/agreements/{agreement.id}/?tab=technical')
             except Exception as exc:
                 messages.error(request, f'{exc}')
 
+        elif action == 'edit_technical_report':
+            active_tab = 'technical'
+            try:
+                tr = get_object_or_404(TechnicalReport, pk=request.POST.get('report_id'), agreement=agreement)
+                title = request.POST.get('title', '').strip()
+                description = request.POST.get('description', '').strip()
+                report_date = parse_date_input(request.POST.get('report_date'))
+                if not all([title, description, report_date]):
+                    raise ValueError('عنوان، شرح و تاریخ گزارش الزامی هستند.')
+                tr.title = title
+                tr.description = description
+                tr.report_date = report_date
+                if request.FILES.get('attachment'):
+                    tr.attachment = request.FILES.get('attachment')
+                tr.save()
+                messages.success(request, f'گزارش «{tr.title}» ویرایش شد.')
+                return redirect(f'/agreements/{agreement.id}/?tab=technical')
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc))
+            except Exception as exc:
+                messages.error(request, f'خطا در ویرایش گزارش: {exc}')
+
+        elif action == 'delete_technical_report':
+            active_tab = 'technical'
+            try:
+                tr = get_object_or_404(TechnicalReport, pk=request.POST.get('report_id'), agreement=agreement)
+                title = tr.title
+                tr.delete()
+                messages.success(request, f'گزارش «{title}» حذف شد.')
+                return redirect(f'/agreements/{agreement.id}/?tab=technical')
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc))
+            except ProtectedError:
+                messages.error(request, 'امکان حذف این گزارش به دلیل وابستگی رکوردها وجود ندارد.')
+
+        # ---- FINANCE: INVOICES, RECEIPTS, ENGINEER PAYMENTS ----
         elif action == 'add_invoice':
             active_tab = 'finance'
             try:
@@ -381,6 +630,38 @@ def agreement_detail(request, pk):
                 return redirect(f'/agreements/{agreement.id}/?tab=finance')
             except Exception as exc:
                 messages.error(request, f'خطا در ثبت درخواست وجه: {exc}')
+
+        elif action == 'edit_invoice':
+            active_tab = 'finance'
+            try:
+                inv = get_object_or_404(EmployerInvoice, pk=request.POST.get('invoice_id'), agreement=agreement)
+                inv.invoice_number = request.POST.get('invoice_number', '').strip()
+                inv.invoice_date = parse_date_input(request.POST.get('invoice_date'))
+                inv.requested_amount = int(normalize_digits(request.POST.get('requested_amount', '0')).replace(',', ''))
+                inv.deductions = int(normalize_digits(request.POST.get('deductions', '0') or '0').replace(',', ''))
+                inv.description = request.POST.get('description', '').strip()
+                if not inv.invoice_number or not inv.invoice_date or inv.requested_amount <= 0:
+                    raise ValueError('اطلاعات درخواست وجه نامعتبر است.')
+                inv.save()
+                messages.success(request, f'درخواست وجه {inv.invoice_number} ویرایش شد.')
+                return redirect(f'/agreements/{agreement.id}/?tab=finance')
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc))
+            except Exception as exc:
+                messages.error(request, f'خطا در ویرایش درخواست وجه: {exc}')
+
+        elif action == 'delete_invoice':
+            active_tab = 'finance'
+            try:
+                inv = get_object_or_404(EmployerInvoice, pk=request.POST.get('invoice_id'), agreement=agreement)
+                num = inv.invoice_number
+                inv.delete()
+                messages.success(request, f'درخواست وجه {num} حذف شد.')
+                return redirect(f'/agreements/{agreement.id}/?tab=finance')
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc))
+            except ProtectedError:
+                messages.error(request, 'امکان حذف این صورت‌وضعیت به دلیل اتصال دریافتی وجود ندارد.')
 
         elif action == 'add_receipt':
             active_tab = 'finance'
@@ -409,6 +690,37 @@ def agreement_detail(request, pk):
             except Exception as exc:
                 messages.error(request, f'خطا در ثبت دریافتی: {exc}')
 
+        elif action == 'edit_receipt':
+            active_tab = 'finance'
+            try:
+                rec = get_object_or_404(EmployerReceipt, pk=request.POST.get('receipt_id'), agreement=agreement)
+                invoice_id = request.POST.get('invoice_id') or None
+                rec.invoice = EmployerInvoice.objects.filter(pk=invoice_id, agreement=agreement).first() if invoice_id else None
+                rec.received_amount = int(normalize_digits(request.POST.get('received_amount', '0')).replace(',', ''))
+                rec.receipt_date = parse_date_input(request.POST.get('receipt_date'))
+                rec.deductions = int(normalize_digits(request.POST.get('deductions', '0') or '0').replace(',', ''))
+                rec.reference_number = request.POST.get('reference_number', '').strip()
+                rec.description = request.POST.get('description', '').strip()
+                if not rec.receipt_date or rec.received_amount <= 0:
+                    raise ValueError('اطلاعات دریافتی نامعتبر است.')
+                rec.save()
+                messages.success(request, 'دریافتی ویرایش شد.')
+                return redirect(f'/agreements/{agreement.id}/?tab=finance')
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc))
+            except Exception as exc:
+                messages.error(request, f'خطا در ویرایش دریافتی: {exc}')
+
+        elif action == 'delete_receipt':
+            active_tab = 'finance'
+            try:
+                rec = get_object_or_404(EmployerReceipt, pk=request.POST.get('receipt_id'), agreement=agreement)
+                rec.delete()
+                messages.success(request, 'دریافتی حذف شد.')
+                return redirect(f'/agreements/{agreement.id}/?tab=finance')
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc))
+
         elif action == 'add_engineer_payment':
             active_tab = 'finance'
             try:
@@ -434,6 +746,36 @@ def agreement_detail(request, pk):
             except Exception as exc:
                 messages.error(request, f'خطا در ثبت پرداخت: {exc}')
 
+        elif action == 'edit_engineer_payment':
+            active_tab = 'finance'
+            try:
+                pay = get_object_or_404(EngineerPayment, pk=request.POST.get('payment_id'), engineer_contract__agreement=agreement)
+                pay.paid_amount = int(normalize_digits(request.POST.get('paid_amount', '0')).replace(',', ''))
+                pay.payment_date = parse_date_input(request.POST.get('payment_date'))
+                pay.deductions = int(normalize_digits(request.POST.get('deductions', '0') or '0').replace(',', ''))
+                pay.reference_number = request.POST.get('reference_number', '').strip()
+                pay.description = request.POST.get('description', '').strip()
+                if not pay.payment_date or pay.paid_amount <= 0:
+                    raise ValueError('اطلاعات پرداختی نامعتبر است.')
+                pay.save()
+                messages.success(request, 'پرداختی به مهندس ویرایش شد.')
+                return redirect(f'/agreements/{agreement.id}/?tab=finance')
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc))
+            except Exception as exc:
+                messages.error(request, f'خطا در ویرایش پرداختی: {exc}')
+
+        elif action == 'delete_engineer_payment':
+            active_tab = 'finance'
+            try:
+                pay = get_object_or_404(EngineerPayment, pk=request.POST.get('payment_id'), engineer_contract__agreement=agreement)
+                pay.delete()
+                messages.success(request, 'پرداختی به مهندس حذف شد.')
+                return redirect(f'/agreements/{agreement.id}/?tab=finance')
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc))
+
+        # ---- ACTIVITIES ----
         elif action == 'add_activity':
             active_tab = 'activities'
             try:
@@ -454,6 +796,33 @@ def agreement_detail(request, pk):
                 return redirect(f'/agreements/{agreement.id}/?tab=activities')
             except Exception as exc:
                 messages.error(request, f'خطا در ثبت فعالیت: {exc}')
+
+        elif action == 'edit_activity':
+            active_tab = 'activities'
+            try:
+                act = get_object_or_404(ActivityLog, pk=request.POST.get('activity_id'), agreement=agreement)
+                act.category = request.POST.get('category', act.category)
+                act.description = request.POST.get('description', '').strip()
+                act.needs_followup = request.POST.get('needs_followup') == 'on'
+                if not act.description:
+                    raise ValueError('شرح فعالیت نمی‌تواند خالی باشد.')
+                act.save()
+                messages.success(request, 'فعالیت ویرایش شد.')
+                return redirect(f'/agreements/{agreement.id}/?tab=activities')
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc))
+            except Exception as exc:
+                messages.error(request, f'خطا در ویرایش فعالیت: {exc}')
+
+        elif action == 'delete_activity':
+            active_tab = 'activities'
+            try:
+                act = get_object_or_404(ActivityLog, pk=request.POST.get('activity_id'), agreement=agreement)
+                act.delete()
+                messages.success(request, 'فعالیت حذف شد.')
+                return redirect(f'/agreements/{agreement.id}/?tab=activities')
+            except ValidationError as exc:
+                messages.error(request, exc.messages[0] if hasattr(exc, 'messages') and exc.messages else str(exc))
 
     addendums = agreement.addendums.select_related('fiscal_year').all()
     documents = agreement.documents.select_related('uploaded_by').all()

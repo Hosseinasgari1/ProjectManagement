@@ -11,14 +11,18 @@
             <p class="text-xs text-slate-500 mt-1">جست‌وجو، فیلتر بر اساس سال مالی، شهرستان، کارفرما و خروجی اکسل</p>
         </div>
         <div class="flex items-center gap-2">
+            {% if 'agreement.export' in user_perms %}
             <a href="?{{ request.GET.urlencode }}&export=excel"
                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
                 خروجی Excel
             </a>
+            {% endif %}
+            {% if 'agreement.create' in user_perms %}
             <a href="/agreements/create/"
                class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition">
                 + ثبت توافقنامه جدید
             </a>
+            {% endif %}
         </div>
     </div>
 
@@ -109,9 +113,22 @@
                             {% endif %}
                         </td>
                         <td class="px-4 py-3">
-                            <a href="/agreements/{{ ag.id }}/" class="px-3 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold">
-                                ورود به پرونده
-                            </a>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <a href="/agreements/{{ ag.id }}/" class="px-3 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold">
+                                    ورود به پرونده
+                                </a>
+                                {% if 'agreement.update' in user_perms %}
+                                <a href="/agreements/{{ ag.id }}/edit/" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">
+                                    ویرایش
+                                </a>
+                                {% endif %}
+                                {% if 'agreement.delete' in user_perms %}
+                                <form method="post" action="/agreements/{{ ag.id }}/delete/" onsubmit="return confirm('حذف توافقنامه «{{ ag.title }}»؟');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">حذف</button>
+                                </form>
+                                {% endif %}
+                            </div>
                         </td>
                     </tr>
                     {% empty %}

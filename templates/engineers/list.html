@@ -11,10 +11,14 @@
             <p class="text-xs text-slate-500 mt-1">مدیریت پرونده‌های هویتی، تخصص‌ها، اطلاعات بانکی و سوابق همکاری</p>
         </div>
         <div class="flex items-center gap-2">
+            {% if 'engineer.export' in user_perms %}
             <a href="?{{ request.GET.urlencode }}&export=excel"
                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">خروجی Excel</a>
+            {% endif %}
+            {% if 'engineer.create' in user_perms %}
             <a href="/engineers/create/"
                class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">+ ثبت مهندس جدید</a>
+            {% endif %}
         </div>
     </div>
 

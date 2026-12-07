@@ -56,35 +56,36 @@
                     <span>شروع تور کامل سامانه</span>
                 </button>
 
-                <!-- Quick Role Switcher -->
+                <!-- Quick User/Role Switcher -->
                 <div class="relative" x-data="{ open: false }" data-tour="role-switcher">
                     <button type="button" @click="open = !open" @click.outside="open = false"
                             class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition">
                         <span class="w-2 h-2 rounded-full bg-blue-600"></span>
-                        <span>نقش: <strong>{{ request.user.get_role_display }}</strong></span>
+                        <span>{{ request.user.get_full_name_or_username }} | نقش: <strong>{{ request.user.get_role_display }}</strong></span>
                         <span class="text-[10px] text-slate-500">&#9662;</span>
                     </button>
                     <div x-show="open" x-cloak
-                         class="absolute left-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50">
+                         class="absolute left-0 mt-2 w-64 max-h-80 overflow-y-auto bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50">
                         <div class="px-3 py-1.5 text-[11px] font-semibold text-slate-400 border-b border-slate-100">
-                            سوییچ یک‌کلیکی نقش کاربری
+                            سوییچ یک‌کلیکی کاربر / نقش
                         </div>
-                        {% for du in demo_users %}
+                        {% for du in switchable_users %}
                         <form method="post" action="/accounts/switch-role/">
                             {% csrf_token %}
                             <input type="hidden" name="username" value="{{ du.username }}">
                             <input type="hidden" name="next" value="{{ request.get_full_path }}">
                             <button type="submit"
-                                    class="w-full text-right px-3 py-2 text-xs flex items-center justify-between hover:bg-blue-50 transition
+                                    class="w-full text-right px-3 py-2 text-xs flex items-center justify-between gap-2 hover:bg-blue-50 transition
                                            {% if du.username == request.user.username %}bg-blue-50/80 font-bold text-blue-700{% else %}text-slate-700{% endif %}">
-                                <span>{{ du.get_role_display }}</span>
-                                <span class="text-[10px] text-slate-400">{{ du.username }}</span>
+                                <span class="truncate">{{ du.get_role_display }}</span>
+                                <span class="text-[10px] text-slate-400 shrink-0">{{ du.username }}</span>
                             </button>
                         </form>
                         {% endfor %}
                     </div>
                 </div>
 
+                {% if 'notification.view' in user_perms %}
                 <!-- Notifications Bell -->
                 <div class="relative" x-data="{ open: false }" data-tour="nav-notifications">
                     <button type="button" @click="open = !open" @click.outside="open = false"
@@ -122,7 +123,9 @@
                         </div>
                     </div>
                 </div>
+                {% endif %}
 
+                {% if 'demo.reset' in user_perms %}
                 <!-- Reset Demo Data -->
                 <form method="post" action="/demo/reset/" onsubmit="return confirm('تمام تغییرات به داده‌های اولیه دمو بازنشانی شود؟');">
                     {% csrf_token %}
@@ -132,6 +135,7 @@
                         <span>ریست دیتای دمو</span>
                     </button>
                 </form>
+                {% endif %}
 
                 <!-- Logout -->
                 <a href="/accounts/logout/"
@@ -147,60 +151,114 @@
         <!-- Sidebar -->
         <aside class="no-print hidden lg:flex w-64 shrink-0 flex-col bg-white border-l border-slate-200 p-4 gap-1">
             <div class="text-[11px] font-bold text-slate-400 px-3 py-1">منوی اصلی سامانه</div>
+            {% if 'dashboard.view' in user_perms %}
             <a href="/" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition {% if request.path == '/' %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
                 <span>داشبورد مدیریتی</span>
             </a>
+            {% endif %}
+            {% if 'agreement.view' in user_perms %}
             <a href="/agreements/" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition {% if '/agreements/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
                 <span>توافقنامه‌ها و پروژه‌ها</span>
             </a>
+            {% endif %}
+            {% if 'engineer.view' in user_perms %}
             <a href="/engineers/" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition {% if '/engineers/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
                 <span>مهندسان و مشاوران</span>
             </a>
+            {% endif %}
+            {% if 'notification.view' in user_perms %}
             <a href="/notifications/" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition {% if '/notifications/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
                 <span>کارتابل اعلان‌ها</span>
                 {% if unread_notifications_count > 0 %}
                 <span class="px-2 py-0.5 rounded-full text-xs bg-red-100 text-red-700 font-bold">{{ unread_notifications_count }}</span>
                 {% endif %}
             </a>
+            {% endif %}
 
+            {% if 'report.employer_statement' in user_perms or 'report.engineer_statement' in user_perms or 'report.revenue_balance' in user_perms or 'report.cost_balance' in user_perms %}
             <div class="mt-4 pt-3 border-t border-slate-100" data-tour="step-11-reports-menu">
                 <div class="text-[11px] font-bold text-slate-400 px-3 py-1">گزارش‌های جامع و بیلان</div>
+                {% if 'report.employer_statement' in user_perms %}
                 <a href="/reports/employer-statement/" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition {% if '/reports/employer-statement/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
                     <span>صورتحساب کارفرما</span>
                 </a>
+                {% endif %}
+                {% if 'report.engineer_statement' in user_perms %}
                 <a href="/reports/engineer-statement/" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition {% if '/reports/engineer-statement/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
                     <span>صورتحساب جامع مهندس</span>
                 </a>
+                {% endif %}
+                {% if 'report.revenue_balance' in user_perms %}
                 <a href="/reports/revenue-balance/" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition {% if '/reports/revenue-balance/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
                     <span>بیلان درآمد سالانه</span>
                 </a>
+                {% endif %}
+                {% if 'report.cost_balance' in user_perms %}
                 <a href="/reports/cost-balance/" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition {% if '/reports/cost-balance/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
                     <span>بیلان هزینه سالانه</span>
                 </a>
+                {% endif %}
             </div>
+            {% endif %}
 
+            {% if 'fiscal_year.view' in user_perms or 'setting.view' in user_perms or 'user.view' in user_perms or 'role.view' in user_perms %}
             <div class="mt-4 pt-3 border-t border-slate-100">
                 <div class="text-[11px] font-bold text-slate-400 px-3 py-1">مدیریت و تنظیمات</div>
+                {% if 'role.view' in user_perms %}
+                <a href="/accounts/roles/" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition {% if '/accounts/roles/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+                    <span>نقش‌ها و سطوح دسترسی</span>
+                </a>
+                {% endif %}
+                {% if 'user.view' in user_perms %}
+                <a href="/accounts/users/" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition {% if '/accounts/users/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+                    <span>مدیریت کاربران</span>
+                </a>
+                {% endif %}
+                {% if 'fiscal_year.view' in user_perms %}
                 <a href="/fiscal-year/manage/" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition {% if '/fiscal-year/manage/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
                     <span>مدیریت و بستن سال مالی</span>
                 </a>
+                {% endif %}
+                {% if 'setting.view' in user_perms %}
                 <a href="/settings/" class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm transition {% if '/settings/' in request.path %}bg-blue-50 text-blue-700 font-bold{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
                     <span>تنظیمات پایه و کارفرمایان</span>
                 </a>
+                {% endif %}
             </div>
+            {% endif %}
         </aside>
 
         <!-- Content Area -->
         <main class="flex-1 min-w-0 p-4 md:p-6 pb-28">
             <!-- Mobile Quick Nav -->
             <div class="no-print lg:hidden mb-4 flex gap-2 overflow-x-auto pb-1">
+                {% if 'dashboard.view' in user_perms %}
                 <a href="/" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold whitespace-nowrap">داشبورد</a>
+                {% endif %}
+                {% if 'agreement.view' in user_perms %}
                 <a href="/agreements/" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold whitespace-nowrap">توافقنامه‌ها</a>
+                {% endif %}
+                {% if 'engineer.view' in user_perms %}
                 <a href="/engineers/" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold whitespace-nowrap">مهندسان</a>
+                {% endif %}
+                {% if 'report.employer_statement' in user_perms %}
                 <a href="/reports/employer-statement/" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold whitespace-nowrap">صورتحساب کارفرما</a>
+                {% endif %}
+                {% if 'report.revenue_balance' in user_perms %}
                 <a href="/reports/revenue-balance/" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold whitespace-nowrap">بیلان درآمد</a>
+                {% endif %}
+                {% if 'report.cost_balance' in user_perms %}
                 <a href="/reports/cost-balance/" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold whitespace-nowrap">بیلان هزینه</a>
+                {% endif %}
+                {% if 'role.view' in user_perms %}
+                <a href="/accounts/roles/" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold whitespace-nowrap">نقش‌ها</a>
+                {% endif %}
+                {% if 'user.view' in user_perms %}
+                <a href="/accounts/users/" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold whitespace-nowrap">کاربران</a>
+                {% endif %}
+                {% if 'fiscal_year.view' in user_perms %}
                 <a href="/fiscal-year/manage/" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold whitespace-nowrap">سال مالی</a>
+                {% endif %}
             </div>
 
             {% if active_fiscal_year and active_fiscal_year.is_closed %}
@@ -208,7 +266,7 @@
                 <div>
                     <strong>حالت فقط خواندنی:</strong> سال مالی <strong>{{ active_fiscal_year.year }}</strong> بسته شده است و امکان ثبت یا ویرایش اطلاعات در این سال وجود ندارد.
                 </div>
-                {% if request.user.role == 'ADMIN' %}
+                {% if 'fiscal_year.close_reopen' in user_perms %}
                 <a href="/fiscal-year/manage/" class="px-3 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-bold shrink-0">
                     مدیریت سال مالی
                 </a>

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}{% if user_obj %}ویرایش کاربر: {{ user_obj.username }}{% else %}ایجاد کاربر جدید{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-xl font-extrabold text-slate-900">
+                {% if user_obj %}ویرایش کاربر و تخصیص نقش‌ها: {{ user_obj.get_full_name_or_username }}{% else %}ایجاد کاربر جدید{% endif %}
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">می‌توانید یک یا چند نقش کاربری به کاربر اختصاص دهید تا مجموع دسترسی‌های آن‌ها اعمال شود.</p>
+        </div>
+        <a href="/accounts/users/" class="text-xs font-bold text-slate-600 hover:text-slate-900">&rarr; بازگشت به فهرست کاربران</a>
+    </div>
+
+    <form method="post" class="space-y-6">
+        {% csrf_token %}
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <h2 class="text-sm font-extrabold text-blue-800 border-b border-slate-100 pb-2">اطلاعات هویتی و ورود</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">نام کاربری (انگلیسی) *</label>
+                    <input type="text" name="username" required value="{{ user_obj.username|default:'' }}"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">نام</label>
+                    <input type="text" name="first_name" value="{{ user_obj.first_name|default:'' }}"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">نام خانوادگی</label>
+                    <input type="text" name="last_name" value="{{ user_obj.last_name|default:'' }}"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">ایمیل</label>
+                    <input type="email" name="email" value="{{ user_obj.email|default:'' }}"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                        رمز عبور {% if not user_obj %}*{% else %}(در صورت تغییر پر شود){% endif %}
+                    </label>
+                    <input type="password" name="password" {% if not user_obj %}required{% endif %}
+                           placeholder="{% if user_obj %}بدون تغییر{% else %}حداقل ۶ کاراکتر{% endif %}"
+                           class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div class="flex flex-col justify-end gap-2">
+                    <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                        <input type="checkbox" name="is_active"
+                               {% if not user_obj or user_obj.is_active %}checked{% endif %}
+                               class="rounded border-slate-300 text-blue-600">
+                        <span>حساب کاربری فعال باشد</span>
+                    </label>
+                    {% if request.user.is_superuser %}
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-purple-700 cursor-pointer">
+                        <input type="checkbox" name="is_superuser"
+                               {% if user_obj and user_obj.is_superuser %}checked{% endif %}
+                               class="rounded border-purple-300 text-purple-600">
+                        <span>سوپریوزر سیستم (حفاظت مدیریت نقش‌ها)</span>
+                    </label>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Role Selection -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <h2 class="text-sm font-extrabold text-blue-800">تخصیص نقش‌های کاربری *</h2>
+                {% if 'role.view' in user_perms %}
+                <a href="/accounts/roles/" class="text-xs font-bold text-blue-600 hover:underline">مدیریت و تنظیم مجوزهای نقش‌ها &larr;</a>
+                {% endif %}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {% for r in roles %}
+                <label class="p-3.5 rounded-xl border border-slate-200 hover:border-blue-400 bg-slate-50/50 cursor-pointer flex items-start gap-3 transition">
+                    <input type="checkbox" name="roles" value="{{ r.id }}"
+                           {% if r.id in selected_role_ids %}checked{% endif %}
+                           class="mt-1 rounded border-slate-300 text-blue-600">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-sm font-extrabold text-slate-900">{{ r.name }}</span>
+                            {% if r.is_full_access %}
+                            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">دسترسی کامل</span>
+                            {% else %}
+                            <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-bold">{{ r.permissions.count }} مجوز</span>
+                            {% endif %}
+                        </div>
+                        {% if r.description %}
+                        <p class="text-[11px] text-slate-500 mt-1">{{ r.description }}</p>
+                        {% endif %}
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Fiscal Year Access -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-3">
+            <h2 class="text-sm font-extrabold text-blue-800 border-b border-slate-100 pb-2">محدودیت سال‌های مالی (اختیاری)</h2>
+            <p class="text-xs text-slate-500">اگر هیچ سالی انتخاب نشود، کاربر به تمام سال‌های مالی دسترسی خواهد داشت.</p>
+            <div class="flex flex-wrap gap-3">
+                {% for fy in fiscal_years %}
+                <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold cursor-pointer">
+                    <input type="checkbox" name="allowed_fiscal_years" value="{{ fy.id }}"
+                           {% if fy.id in selected_fy_ids %}checked{% endif %}
+                           class="rounded border-slate-300 text-blue-600">
+                    <span>سال {{ fy.year }} {% if fy.is_closed %}(بسته){% endif %}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-3">
+            <a href="/accounts/users/" class="px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-sm font-bold">انصراف</a>
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-bold shadow-md">
+                {% if user_obj %}ذخیره تغییرات کاربر{% else %}ایجاد کاربر{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
